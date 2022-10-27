@@ -2,23 +2,18 @@
 pragma solidity ^0.8.13;
 
 import "forge-std/Test.sol";
-import "../src/Counter.sol";
+import "../src/VestingBase.sol";
+import "@solmate/tokens/ERC20.sol";
+import "@solmate/auth/Owned.sol";
 
 contract CounterTest is Test {
-    Counter public counter;
+    VestingBase public base;
 
     function setUp() public {
-        counter = new Counter();
-        counter.setNumber(0);
+        base = new VestingBase(address(0), address(0));
     }
 
-    function testIncrement() public {
-        counter.increment();
-        assertEq(counter.number(), 1);
-    }
-
-    function testSetNumber(uint256 x) public {
-        counter.setNumber(x);
-        assertEq(counter.number(), x);
+    function testOwnerSet() public {
+        assertEq(base.owner(), address(0));
     }
 }
