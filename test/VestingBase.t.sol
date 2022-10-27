@@ -6,7 +6,7 @@ import "../src/VestingBase.sol";
 import "@solmate/tokens/ERC20.sol";
 import "@solmate/auth/Owned.sol";
 
-contract CounterTest is Test {
+contract VestingBaseTest is Test {
     VestingBase public base;
 
     function setUp() public {
