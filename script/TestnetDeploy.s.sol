@@ -29,5 +29,5 @@ contract TestnetDeploy is Script {
  * > source .env
  *
  * To deploy and verify our contract
- * > forge script script/TestnetDeploy.s.sol:TestnetDeploy --rpc-url $OPTIMISM_GOERLI_RPC_URL --broadcast --verify -vvvv
+ * > forge script script/TestnetDeploy.s.sol:TestnetDeploy --rpc-url $OPTIMISM_GOERLI_RPC_URL --broadcast -vvvv
  */
