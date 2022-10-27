@@ -4,8 +4,8 @@
 [![Foundry][foundry-badge]][foundry] 
 [![License: MIT][license-badge]][license]
 
-[gha]: https://github.com/Kwenta/veKWENTA/actions
-[gha-badge]: https://github.com/Kwenta/veKWENTA/actions/workflows/Tests.yml/badge.svg
+[gha]: https://github.com/Kwenta/cc-vesting/actions
+[gha-badge]: https://github.com/Kwenta/cc-vesting/actions/workflows/test.yml/badge.svg
 [foundry]: https://getfoundry.sh/
 [foundry-badge]: https://img.shields.io/badge/Built%20with-Foundry-FFDB1C.svg
 [license]: https://opensource.org/licenses/MIT
