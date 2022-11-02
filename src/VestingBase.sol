@@ -4,6 +4,7 @@ pragma solidity ^0.8.13;
 import "@solmate/tokens/ERC20.sol";
 import "@solmate/auth/Owned.sol";
 
+/// @author jaredborders
 contract VestingBase is Owned {
     /*//////////////////////////////////////////////////////////////
                           CONSTANTS/IMMUTABLES
