@@ -4,35 +4,38 @@ pragma solidity ^0.8.13;
 import "@solmate/tokens/ERC20.sol";
 import "@solmate/auth/Owned.sol";
 
-/// @author jaredborders
+/// @title CC Vesting Contract
+/// @author JaredBorders (jaredborders@pm.me)
+/// @notice Defines vesting package for CC
 contract VestingBase is Owned {
     /*//////////////////////////////////////////////////////////////
                           CONSTANTS/IMMUTABLES
     //////////////////////////////////////////////////////////////*/
 
+    /// @notice $KWENTA token address on OE
     ERC20 private immutable KWENTA;
 
+    /// @notice starting date of vesting package
+    uint256 public immutable startDate;
+
+    /// @notice total amount of $KWENTA token in package
+    uint256 public immutable vestingAmount;
+
     /*//////////////////////////////////////////////////////////////
-                             DATA STRUCTURES
+                                STATE
     //////////////////////////////////////////////////////////////*/
 
-    struct TokenPackage {
-        address beneficiary;
-        address alternateAuth;
-        uint256 startDate;
-        uint256 vestingAmount;
-    }
+    /// @notice address which package is for (i.e. CC's address)
+    /// @dev can be changed
+    address public beneficiary;
 
     /*//////////////////////////////////////////////////////////////
                              BENEFICIARY AUTH
     //////////////////////////////////////////////////////////////*/
 
-    modifier onlyBeneficiary(address _beneficiary, address _alternateAuth)
-        virtual {
-        require(
-            msg.sender == _beneficiary || msg.sender == _alternateAuth,
-            "UNAUTHORIZED"
-        );
+    // @TODO docs
+    modifier onlyBeneficiary() virtual {
+        require(msg.sender == beneficiary, "UNAUTHORIZED");
         _;
     }
 
@@ -40,56 +43,63 @@ contract VestingBase is Owned {
                                CONSTRUCTOR
     //////////////////////////////////////////////////////////////*/
 
-    constructor(address _kwenta, address _adminDAO) Owned(_adminDAO) {
+    // @TODO docs
+    constructor(
+        address _kwenta,
+        address _adminDAO,
+        address _beneficiary,
+        uint256 _startDate,
+        uint256 _vestingAmount
+    ) Owned(_adminDAO) {
         KWENTA = ERC20(_kwenta);
+        beneficiary = _beneficiary;
+        startDate = _startDate;
+        vestingAmount = _vestingAmount;
+
+        // @TODO stake kwenta
     }
 
     /*//////////////////////////////////////////////////////////////
                            TOKEN PACKAGE VIEWS
     //////////////////////////////////////////////////////////////*/
 
-    function getPackageStartDate(address _beneficiary) public view {}
+    function getNextVestingCliffDate() public view {}
 
-    function getPackageNextVestingCliffDate(address _beneficiary) public view {}
+    function getEscrowedAmount() public view {}
 
-    function getPackageTotalVestingAmount(address _beneficiary) public view {}
+    function getStakedAmount() public view {}
 
-    function getPackageEscrowedAmount(address _beneficiary) public view {}
-
-    function getPackageStakedAmount(address _beneficiary) public view {}
-
-    /*//////////////////////////////////////////////////////////////
-                        GENERAL TOKEN PACKAGE LOGIC
-    //////////////////////////////////////////////////////////////*/
-
-    function createPackage() public onlyOwner returns (uint256 id) {}
-
-    function adjustPackage() public onlyOwner {}
-
-    function removePackage() public onlyOwner {}
-
-    /*//////////////////////////////////////////////////////////////
-                           AUTH PACKAGE LOGIC
-    //////////////////////////////////////////////////////////////*/
-
-    function clawBackUnvestedKwenta() public onlyOwner {}
+    function getUnclaimedVestedAmount() public view {}
 
     /*//////////////////////////////////////////////////////////////
                         BENEFICIARY PACKAGE LOGIC
     //////////////////////////////////////////////////////////////*/
 
-    function harvestRewards(address _beneficiary, address _alternateAuth)
-        public
-        onlyBeneficiary(_beneficiary, _alternateAuth)
-    {}
+    function harvestRewards() public onlyBeneficiary {
+        // @TODO puts rewards in escrow on behalf of beneficiary
+    }
 
-    function vest(address _beneficiary, address _alternateAuth)
-        public
-        onlyBeneficiary(_beneficiary, _alternateAuth)
-    {}
+    function stakeEscrowed() public onlyBeneficiary {
+        // @TODO stakes escrowed kwenta
+    }
 
-    function stakeEscrowed(address _beneficiary, address _alternateAuth)
+    function vestEscrowed() public onlyBeneficiary {
+        // @TODO vest escrowed kwenta at any point when available
+    }
+
+    function vestStaked() public onlyBeneficiary {
+        // @TODO unstakes amount defined by cliff and vests
+    }
+
+    /*//////////////////////////////////////////////////////////////
+                        BENEFICIARY AUTH
+    //////////////////////////////////////////////////////////////*/
+
+    // @TODO docs
+    function transferBeneficiaryOwnershipTo(address _newBeneficiary)
         public
-        onlyBeneficiary(_beneficiary, _alternateAuth)
-    {}
+        onlyBeneficiary
+    {
+        beneficiary = _newBeneficiary;
+    }
 }
