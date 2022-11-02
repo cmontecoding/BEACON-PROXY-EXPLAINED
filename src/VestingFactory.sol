@@ -36,8 +36,9 @@ contract VestingFactory is Owned {
                                 EVENTS
     //////////////////////////////////////////////////////////////*/
 
-    /// @notice vestingBaseAddress: address of VestingBase contract
-    /// @notice beneficiary: CC address
+    /// @notice emitted when package is created by factory
+    /// @param vestingBaseAddress: address of VestingBase contract
+    /// @param beneficiary: CC address
     event PackageCreated(
         address indexed vestingBaseAddress,
         address indexed beneficiary
@@ -49,15 +50,15 @@ contract VestingFactory is Owned {
 
     /// @notice thrown when this contract has already
     /// created vesting package for given address
-    /// @notice vestingBaseAddress: address of VestingBase contract
-    /// @notice beneficiary: CC address
+    /// @param vestingBaseAddress: address of VestingBase contract
+    /// @param beneficiary: CC address
     error PackageAlreadyCreated(
         address vestingBaseAddress,
         address beneficiary
     );
 
     /// @notice thrown when this contract lacks $KWENTA
-    error InsufficientKwentaBalance();
+    error InsufficientFactoryKwentaBalance();
 
     /*//////////////////////////////////////////////////////////////
                             CONSTRUCTOR
@@ -117,11 +118,13 @@ contract VestingFactory is Owned {
         onlyOwner
     {
         uint256 index = _packages.length;
-        while (index > 0) {
-            _createVestingPackage(_packages[index - 1]);
+        while (true) {
             unchecked {
-                index--;
+                --index;
             }
+            _createVestingPackage(_packages[index]);
+
+            if (index == 0) break;
         }
     }
 
@@ -156,7 +159,7 @@ contract VestingFactory is Owned {
 
         // ensure this contract has enough $KWENTA and transfer succeeded
         if (!success) {
-            revert InsufficientKwentaBalance();
+            revert InsufficientFactoryKwentaBalance();
         }
 
         // emit event
