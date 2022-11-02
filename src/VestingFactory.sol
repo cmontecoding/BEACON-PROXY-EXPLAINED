@@ -22,7 +22,7 @@ contract VestingFactory is Owned {
     //////////////////////////////////////////////////////////////*/
 
     /// @notice addresses of EOA mapped to vesting contracts
-    mapping(address => address) public ccVestingAddresses;
+    mapping(address => address) private ccVestingAddresses;
 
     /*//////////////////////////////////////////////////////////////
                                 EVENTS
@@ -39,6 +39,15 @@ contract VestingFactory is Owned {
                                 ERRORS
     //////////////////////////////////////////////////////////////*/
 
+    /// @notice thrown when this contract has already
+    /// created vesting package for given address
+    /// @notice vestingBaseAddress: address of VestingBase contract
+    /// @notice beneficiary: CC address
+    error PackageAlreadyCreated(
+        address vestingBaseAddress,
+        address beneficiary
+    );
+
     /// @notice thrown when this contract lacks $KWENTA
     error InsufficientKwentaBalance();
 
@@ -54,6 +63,24 @@ contract VestingFactory is Owned {
     }
 
     /*//////////////////////////////////////////////////////////////
+                            VIEWS
+    //////////////////////////////////////////////////////////////*/
+
+    /// @return current $KWENTA balance
+    function getContractBalance() external view returns (uint256) {
+        return KWENTA.balanceOf(address(this));
+    }
+
+    /// @return cc's vesting contract address
+    function getVestingBaseAddress(address _address)
+        external
+        view
+        returns (address)
+    {
+        return ccVestingAddresses[_address];
+    }
+
+    /*//////////////////////////////////////////////////////////////
                             FACTORY LOGIC
     //////////////////////////////////////////////////////////////*/
 
@@ -66,10 +93,33 @@ contract VestingFactory is Owned {
         uint256 vestingAmount;
     }
 
+    /// @notice create vesting package(s) for given account(s)
+    /// @param _packages: defines vesting package(s)
+    function createVestingPackage(Package[] calldata _packages)
+        external
+        onlyOwner
+    {
+        uint256 index = _packages.length;
+        while (index > 0) {
+            _createVestingPackage(_packages[index - 1]);
+            unchecked {
+                index--;
+            }
+        }
+    }
+
     /// @notice create vesting package for given address
     /// @dev this contract sends $KWENTA to new VestingBase contract
     /// @param _package: defines vesting package
-    function createVestingPackage(Package calldata _package) public onlyOwner {
+    function _createVestingPackage(Package calldata _package) internal {
+        // ensure beneficiary is unique
+        if (ccVestingAddresses[_package.beneficiary] != address(0)) {
+            revert PackageAlreadyCreated(
+                _package.beneficiary,
+                ccVestingAddresses[_package.beneficiary]
+            );
+        }
+
         // create VestingBase contract
         VestingBase vb = new VestingBase(
             address(KWENTA),
@@ -82,7 +132,10 @@ contract VestingFactory is Owned {
         // map beneficiary to VestingBase contract address
         ccVestingAddresses[_package.beneficiary] = address(vb);
 
+        // transfer $KWENTA to new contract
         bool success = KWENTA.transfer(address(vb), _package.vestingAmount);
+
+        // ensure this contract has enough $KWENTA and transfer succeeded
         if (!success) {
             revert InsufficientKwentaBalance();
         }
@@ -90,25 +143,4 @@ contract VestingFactory is Owned {
         // emit event
         emit PackageCreated(address(vb), _package.beneficiary);
     }
-
-    /// @notice create vesting package(s) for given address(es)
-    /// @param _packages: defines vesting package(s)
-    function batchCreateVestingPackages(Package[] calldata _packages)
-        public
-        onlyOwner
-    {
-        uint256 index = _packages.length;
-        while (index > 0) {
-            createVestingPackage(_packages[index - 1]);
-            unchecked {
-                index--;
-            }
-        }
-    }
-
-    /*//////////////////////////////////////////////////////////////
-                            AUTH PACKAGE LOGIC
-    //////////////////////////////////////////////////////////////*/
-
-    function clawBackUnvestedKwenta() public onlyOwner {}
 }
