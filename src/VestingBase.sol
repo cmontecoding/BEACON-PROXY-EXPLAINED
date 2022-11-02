@@ -15,11 +15,11 @@ contract VestingBase is Owned {
     /// @notice $KWENTA token address on OE
     ERC20 private immutable KWENTA;
 
-    /// @notice starting date of vesting package
-    uint256 public immutable startDate;
-
     /// @notice total amount of $KWENTA token in package
     uint256 public immutable vestingAmount;
+
+    /// @notice starting date of vesting package
+    uint256 public immutable startDate;
 
     /*//////////////////////////////////////////////////////////////
                                 STATE
