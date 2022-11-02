@@ -3,17 +3,27 @@ pragma solidity ^0.8.13;
 
 import "@solmate/tokens/ERC20.sol";
 import "@solmate/auth/Owned.sol";
+import "@kwenta-token/interfaces/IStakingRewards.sol";
+import "@kwenta-token/interfaces/IRewardEscrow.sol";
 
 /// @title CC Vesting Contract
 /// @author JaredBorders (jaredborders@pm.me)
 /// @notice Defines vesting package for CC
+/// @dev `owner` is the adminDAO's address
+/// @dev `beneficiary` is the cc's address
 contract VestingBase is Owned {
     /*//////////////////////////////////////////////////////////////
                           CONSTANTS/IMMUTABLES
     //////////////////////////////////////////////////////////////*/
 
-    /// @notice $KWENTA token address on OE
+    /// @notice $KWENTA token on OE
     ERC20 private immutable KWENTA;
+
+    /// @notice Kwenta's StakingRewards contract
+    IStakingRewards private immutable STAKING_REWARDS;
+
+    /// @notice Kwenta's RewardEscrow contract
+    IRewardEscrow private immutable REWARD_ESCROW;
 
     /// @notice total amount of $KWENTA token in package
     uint256 public immutable vestingAmount;
@@ -33,7 +43,7 @@ contract VestingBase is Owned {
                              BENEFICIARY AUTH
     //////////////////////////////////////////////////////////////*/
 
-    // @TODO docs
+    // restricts function access to beneficiary address
     modifier onlyBeneficiary() virtual {
         require(msg.sender == beneficiary, "UNAUTHORIZED");
         _;
@@ -43,40 +53,56 @@ contract VestingBase is Owned {
                                CONSTRUCTOR
     //////////////////////////////////////////////////////////////*/
 
-    // @TODO docs
+    /// @notice initialize and stake $KWENTA for CC's
+    /// @dev tx creating this contract will also
+    /// transfer _vestingAmount of $KWENTA to this address
+    /// @param _stakingRewards: Kwenta's StakingRewards contract
+    /// @param _rewardEscrow: Kwenta's RewardEscrow contract
+    /// @param _kwenta: $KWENTA token address on OE
+    /// @param _adminDAO: owner of this contract
+    /// @param _beneficiary: address which package is for
+    /// @param _startDate: starting date of vesting package
+    /// @param _vestingAmount: total amount of $KWENTA token in package
     constructor(
+        address _stakingRewards,
+        address _rewardEscrow,
         address _kwenta,
         address _adminDAO,
         address _beneficiary,
         uint256 _startDate,
         uint256 _vestingAmount
     ) Owned(_adminDAO) {
+        STAKING_REWARDS = IStakingRewards(_stakingRewards);
+        REWARD_ESCROW = IRewardEscrow(_rewardEscrow);
         KWENTA = ERC20(_kwenta);
         beneficiary = _beneficiary;
         startDate = _startDate;
         vestingAmount = _vestingAmount;
 
-        // @TODO stake kwenta
+        // approve and stake $KWENTA
+        KWENTA.approve(address(STAKING_REWARDS), _vestingAmount);
+        STAKING_REWARDS.stake(_vestingAmount);
     }
 
     /*//////////////////////////////////////////////////////////////
                            TOKEN PACKAGE VIEWS
     //////////////////////////////////////////////////////////////*/
 
-    function getNextVestingCliffDate() public view {}
+    function getNextVestingCliffDate() external view {}
 
-    function getEscrowedAmount() public view {}
+    function getEscrowedAmount() external view {}
 
-    function getStakedAmount() public view {}
+    function getStakedAmount() external view {}
 
-    function getUnclaimedVestedAmount() public view {}
+    function getUnclaimedVestedAmount() external view {}
 
     /*//////////////////////////////////////////////////////////////
                         BENEFICIARY PACKAGE LOGIC
     //////////////////////////////////////////////////////////////*/
 
+    /// @notice puts rewards in escrow on behalf of beneficiary
     function harvestRewards() public onlyBeneficiary {
-        // @TODO puts rewards in escrow on behalf of beneficiary
+        STAKING_REWARDS.getReward();
     }
 
     function stakeEscrowed() public onlyBeneficiary {
@@ -92,7 +118,7 @@ contract VestingBase is Owned {
     }
 
     /*//////////////////////////////////////////////////////////////
-                        BENEFICIARY AUTH
+                            BENEFICIARY AUTH
     //////////////////////////////////////////////////////////////*/
 
     // @TODO docs
@@ -102,4 +128,10 @@ contract VestingBase is Owned {
     {
         beneficiary = _newBeneficiary;
     }
+
+    /*//////////////////////////////////////////////////////////////
+                            ADMIN DAO AUTH 
+    //////////////////////////////////////////////////////////////*/
+
+    function clawBackUnvestedKwenta() public onlyOwner {}
 }

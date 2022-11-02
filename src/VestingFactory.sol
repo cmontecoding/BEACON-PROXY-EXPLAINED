@@ -3,6 +3,8 @@ pragma solidity ^0.8.13;
 
 import "@solmate/tokens/ERC20.sol";
 import "@solmate/auth/Owned.sol";
+import "@kwenta-token/interfaces/IStakingRewards.sol";
+import "@kwenta-token/interfaces/IRewardEscrow.sol";
 import "./VestingBase.sol";
 
 /// @title CC Vesting Contract Factory
@@ -16,6 +18,12 @@ contract VestingFactory is Owned {
 
     /// @notice $KWENTA token address on OE
     ERC20 private immutable KWENTA;
+
+    /// @notice Kwenta's StakingRewards contract
+    IStakingRewards private immutable STAKING_REWARDS;
+
+    /// @notice Kwenta's RewardEscrow contract
+    IRewardEscrow private immutable REWARD_ESCROW;
 
     /*//////////////////////////////////////////////////////////////
                                 STATE
@@ -58,8 +66,17 @@ contract VestingFactory is Owned {
     /// @notice initialize $KWENTA and owner (which is the AdminDAO)
     /// @param _kwenta: $KWENTA token address on OE
     /// @param _adminDAO: owner address which creates packages
-    constructor(address _kwenta, address _adminDAO) Owned(_adminDAO) {
+    /// @param _stakingRewards: Kwenta's StakingRewards contract
+    /// @param _rewardEscrow: Kwenta's RewardEscrow contract
+    constructor(
+        address _kwenta,
+        address _adminDAO,
+        address _stakingRewards,
+        address _rewardEscrow
+    ) Owned(_adminDAO) {
         KWENTA = ERC20(_kwenta);
+        STAKING_REWARDS = IStakingRewards(_stakingRewards);
+        REWARD_ESCROW = IRewardEscrow(_rewardEscrow);
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -122,6 +139,8 @@ contract VestingFactory is Owned {
 
         // create VestingBase contract
         VestingBase vb = new VestingBase(
+            address(STAKING_REWARDS),
+            address(REWARD_ESCROW),
             address(KWENTA),
             owner,
             _package.beneficiary,
