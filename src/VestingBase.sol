@@ -45,9 +45,6 @@ contract VestingBase is Owned {
     /// @dev can be changed
     address public beneficiary;
 
-    /// @notice array of cliffs which are available to vest
-    bool[8] public availableCliffs;
-
     /// @notice array of cliffs which have been vested
     bool[8] public vestedCliffs;
 
@@ -128,17 +125,47 @@ contract VestingBase is Owned {
                            TOKEN PACKAGE VIEWS
     //////////////////////////////////////////////////////////////*/
 
-    // @TODO
-    function getNextVestingCliffDate() external view {}
+    /// @return next cliff date
+    function getNextVestingCliffDate() external view returns (uint256) {
+        return startDate + ((getNumberOfCliffDatesPassed() + 1) * SIX_MONTHS);
+    }
 
-    // @TODO
-    function getEscrowedAmount() external view {}
+    /// @return amount of tokens staked by this address
+    function getStakedAmount() external view returns (uint256) {
+        return STAKING_REWARDS.balanceOf(address(this));
+    }
 
-    // @TODO
-    function getStakedAmount() external view {}
+    /// @return total amount of $KWENTA which can be unstaked and vested
+    function getUnclaimedVestedAmount() external view returns (uint256) {
+        uint256 cliffDatesPassed = getNumberOfCliffDatesPassed();
+        uint256 amount;
+        // loop through cliffs which are eligible *based on time alone*
+        for (uint256 i = 0; i < cliffDatesPassed;) {
+            // determine which cliffs have NOT been vested
+            if (!vestedCliffs[i]) {
+                amount += cliffAmount;
+            }
 
-    // @TODO
-    function getUnclaimedVestedAmount() external view {}
+            unchecked {
+                ++i;
+            }
+        }
+
+        return amount;
+    }
+
+    /// @return unstaked amount in escrow
+    function getNonStakedEscrowAmount() public view returns (uint256) {
+        return
+            REWARD_ESCROW.balanceOf(address(this)) -
+            STAKING_REWARDS.escrowedBalanceOf(address(this));
+    }
+
+    /// @return based on time, how many cliff dates would be eligible for vesting
+    /// @dev cliffs returned may have already been vested
+    function getNumberOfCliffDatesPassed() public view returns (uint256) {
+        return (block.timestamp - startDate) / SIX_MONTHS;
+    }
 
     /*//////////////////////////////////////////////////////////////
                             PACKAGE LOGIC
@@ -152,8 +179,7 @@ contract VestingBase is Owned {
     /// @notice stakes escrowed $KWENTA
     function stakeEscrowed() external onlyBeneficiary {
         // determine unstaked amount in escrow
-        uint256 unstakedEscrow = REWARD_ESCROW.balanceOf(address(this)) -
-            STAKING_REWARDS.escrowedBalanceOf(address(this));
+        uint256 unstakedEscrow = getNonStakedEscrowAmount();
 
         // attempt to stake escrow amount generated above
         /// @dev StakingRweards will throw if amount is zero
@@ -163,7 +189,8 @@ contract VestingBase is Owned {
 
     /// @notice vest escrowed $KWENTA at any point when available
     /// @param _entryIDs: escrow entry id('s)
-    function vestEscrowed(uint256[] calldata _entryIDs)
+    /// @param _address: address vested $KWENTA is sent to
+    function vestEscrowed(uint256[] calldata _entryIDs, address _address)
         external
         onlyBeneficiary
     {
@@ -171,12 +198,35 @@ contract VestingBase is Owned {
         /// @dev RewardEscrow emits Vested Event
         REWARD_ESCROW.vest(_entryIDs);
 
-        // send vested $KWENTA to beneficiary
-        KWENTA.transfer(beneficiary, KWENTA.balanceOf(address(this)));
+        // send vested $KWENTA to _address
+        KWENTA.transfer(_address, KWENTA.balanceOf(address(this)));
     }
 
-    /// @notice unstakes amount defined by cliff and vests
-    function vest(uint256[] calldata _cliffs) external onlyBeneficiary {}
+    /// @notice unstakes ALL available $KWENTA
+    /// @param _address: address vested $KWENTA is sent to
+    function vest(address _address) external onlyBeneficiary {
+        // based on time, how many cliffs dates would be eligible
+        uint256 cliffDatesPassed = getNumberOfCliffDatesPassed();
+
+        // loop through cliffs which are eligible *based on time alone*
+        for (uint256 i = 0; i < cliffDatesPassed;) {
+            // determine which cliffs have NOT been vested
+            if (!vestedCliffs[i]) {
+                // update cliff as being vested
+                vestedCliffs[i] = true;
+
+                // vest cliff (i.e. unstake it and send to this address)
+                STAKING_REWARDS.unstake(cliffAmount);
+            }
+
+            unchecked {
+                ++i;
+            }
+        }
+
+        // send vested $KWENTA to _address
+        KWENTA.transfer(_address, KWENTA.balanceOf(address(this)));
+    }
 
     /*//////////////////////////////////////////////////////////////
                             BENEFICIARY AUTH
@@ -195,6 +245,30 @@ contract VestingBase is Owned {
                             ADMIN DAO AUTH 
     //////////////////////////////////////////////////////////////*/
 
-    // @TODO
-    function clawBackUnvestedKwenta() external onlyOwner {}
+    /// @notice clawing back will unstake $KWENTA and return $KWENTA to the owner
+    /// @dev can only be called by AdminDAO (i.e. owner)
+    /// @dev does NOT include unclaimed KWENTA which is eligible for vesting
+    function clawBackUnvestedKwenta() external onlyOwner {
+        // based on time, how many cliffs dates would be eligible
+        uint256 cliffDatesPassed = getNumberOfCliffDatesPassed();
+
+        // loop through cliffs which are NOT eligible *based on time alone*
+        for (uint256 i = 7; i >= cliffDatesPassed;) {
+            // determine which cliffs have NOT been vested
+            if (!vestedCliffs[i]) {
+                // update cliff as being vested
+                vestedCliffs[i] = true;
+
+                // vest cliff (i.e. unstake it and send to this address)
+                STAKING_REWARDS.unstake(cliffAmount);
+            }
+
+            unchecked {
+                --i;
+            }
+        }
+
+        // send vested $KWENTA to _address
+        KWENTA.transfer(owner, KWENTA.balanceOf(address(this)));
+    }
 }
