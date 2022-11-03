@@ -10,7 +10,6 @@ import "./VestingBase.sol";
 /// @title CC Vesting Contract Factory
 /// @author JaredBorders (jaredborders@pm.me)
 /// @notice Deploys Vesting Base contracts for given addresses
-/// @dev contract is expected to hold $KWENTA
 contract VestingFactory is Owned {
     /*//////////////////////////////////////////////////////////////
                         CONSTANTS/IMMUTABLES
@@ -48,6 +47,9 @@ contract VestingFactory is Owned {
                                 ERRORS
     //////////////////////////////////////////////////////////////*/
 
+    /// @notice array of packages must be non-empty
+    error NoPackagesSpecified();
+
     /// @notice thrown when this contract has already
     /// created vesting package for given address
     /// @param vestingBaseAddress: address of VestingBase contract
@@ -57,8 +59,8 @@ contract VestingFactory is Owned {
         address beneficiary
     );
 
-    /// @notice thrown when this contract lacks $KWENTA
-    error InsufficientFactoryKwentaBalance();
+    /// @notice thrown when owner attempts to tranfer $KWENTA and it fails
+    error KwentaTransferFailed();
 
     /*//////////////////////////////////////////////////////////////
                             CONSTRUCTOR
@@ -118,18 +120,18 @@ contract VestingFactory is Owned {
         onlyOwner
     {
         uint256 index = _packages.length;
-        while (true) {
+        if (index == 0) revert NoPackagesSpecified();
+        do {
             unchecked {
                 --index;
             }
             _createVestingPackage(_packages[index]);
-
-            if (index == 0) break;
-        }
+        } while (index != 0);
     }
 
     /// @notice create vesting package for given address
-    /// @dev this contract sends $KWENTA to new VestingBase contract
+    /// @dev owner sends $KWENTA to new VestingBase contract
+    /// @dev owner must approve contract to spend $KWENTA
     /// @param _package: defines vesting package
     function _createVestingPackage(Package calldata _package) internal {
         // ensure beneficiary is unique
@@ -155,11 +157,15 @@ contract VestingFactory is Owned {
         ccVestingAddresses[_package.beneficiary] = address(vb);
 
         // transfer $KWENTA to new contract
-        bool success = KWENTA.transfer(address(vb), _package.vestingAmount);
+        bool success = KWENTA.transferFrom(
+            owner,
+            address(vb),
+            _package.vestingAmount
+        );
 
-        // ensure this contract has enough $KWENTA and transfer succeeded
+        // ensure owner has enough $KWENTA and transfer succeeded
         if (!success) {
-            revert InsufficientFactoryKwentaBalance();
+            revert KwentaTransferFailed();
         }
 
         // emit event
