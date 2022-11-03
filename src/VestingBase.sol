@@ -29,7 +29,10 @@ contract VestingBase is Owned {
     IRewardEscrow private immutable REWARD_ESCROW;
 
     /// @notice total amount of $KWENTA token in package
-    uint256 public vestingAmount;
+    uint256 public immutable vestingAmount;
+
+    /// @notice amount of $KWENTA token eligible to vest per cliff
+    uint256 public immutable cliffAmount;
 
     /// @notice starting date of vesting package
     uint256 public immutable startDate;
@@ -42,8 +45,11 @@ contract VestingBase is Owned {
     /// @dev can be changed
     address public beneficiary;
 
-    /// @notice mapping of dates when cliff amount is unlocked
-    uint256[8] public cliffs;
+    /// @notice array of cliffs which are available to vest
+    bool[8] public availableCliffs;
+
+    /// @notice array of cliffs which have been vested
+    bool[8] public vestedCliffs;
 
     /*//////////////////////////////////////////////////////////////
                                 EVENTS
@@ -102,27 +108,20 @@ contract VestingBase is Owned {
         uint256 _startDate,
         uint256 _vestingAmount
     ) Owned(_adminDAO) {
+        // external contract init
         STAKING_REWARDS = IStakingRewards(_stakingRewards);
         REWARD_ESCROW = IRewardEscrow(_rewardEscrow);
         KWENTA = ERC20(_kwenta);
+
+        // internal init
         beneficiary = _beneficiary;
         startDate = _startDate;
         vestingAmount = _vestingAmount;
+        cliffAmount = vestingAmount / 8;
 
         // approve and stake $KWENTA
         KWENTA.approve(address(STAKING_REWARDS), _vestingAmount);
         STAKING_REWARDS.stake(_vestingAmount);
-
-        // create cliffs
-        uint256 cliff = 8;
-        uint256 amountPerCliff = vestingAmount / 8;
-        while (true) {
-            unchecked {
-                --cliff;
-            }
-            cliffs[cliff] = amountPerCliff;
-            if (cliff == 0) break;
-        }
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -152,12 +151,14 @@ contract VestingBase is Owned {
 
     /// @notice stakes escrowed $KWENTA
     function stakeEscrowed() external onlyBeneficiary {
-        // determine amount in escrow
-        uint256 amountInEscrow = REWARD_ESCROW.balanceOf(address(this));
+        // determine unstaked amount in escrow
+        uint256 unstakedEscrow = REWARD_ESCROW.balanceOf(address(this)) -
+            STAKING_REWARDS.escrowedBalanceOf(address(this));
 
-        // attempt to stake escrow amount
+        // attempt to stake escrow amount generated above
         /// @dev StakingRweards will throw if amount is zero
-        REWARD_ESCROW.stakeEscrow(amountInEscrow);
+        /// or value exceeds what is available to stake
+        REWARD_ESCROW.stakeEscrow(unstakedEscrow);
     }
 
     /// @notice vest escrowed $KWENTA at any point when available
@@ -167,52 +168,15 @@ contract VestingBase is Owned {
         onlyBeneficiary
     {
         // vest claimable $KWENTA which sends vested amount to this address
-        /// @dev to claim this $KWENTA, use VestingBase.claimToAddress()
+        /// @dev RewardEscrow emits Vested Event
         REWARD_ESCROW.vest(_entryIDs);
+
+        // send vested $KWENTA to beneficiary
+        KWENTA.transfer(beneficiary, KWENTA.balanceOf(address(this)));
     }
 
     /// @notice unstakes amount defined by cliff and vests
-    /// @dev cc will need to call claimToAddress afterward to recieve $KWENTA
-    /// @param _cliffs: cliffs cc wishes to vest
-    function vestStaked(uint256[] calldata _cliffs) external onlyBeneficiary {
-        // check cliffs
-        uint256 index = _cliffs.length;
-
-        while (true) {
-            unchecked {
-                --index;
-            }
-
-            // cliff attempting to claim
-            /// @dev ELIGIBLE CLIFFS ARE NON-ZERO AND LESS THAN 9
-            uint256 cliff = _cliffs[index];
-            if (cliff == 0 || cliff > 9) {
-                revert InvalidCliff();
-            }
-
-            bool canClaim = block.timestamp > startDate + (cliff * SIX_MONTHS)
-                ? true
-                : false;
-
-            if (canClaim) {
-                /// @dev cliff is constrained to [1-8] however, the array of cliffs is still
-                /// indexed [0-7], thus we subtract 1
-                uint256 amount = cliffs[cliff - 1];
-
-                // update internal state
-                cliffs[cliff - 1] = 0;
-
-                // unstake $KWENTA and send amount to this address
-                /// @dev if amount is zero, tx will throw in StakingRewards
-                STAKING_REWARDS.unstake(amount);
-
-                // emit event
-                emit CliffVested(beneficiary, amount, cliff);
-            }
-
-            if (index == 0) break;
-        }
-    }
+    function vest(uint256[] calldata _cliffs) external onlyBeneficiary {}
 
     /*//////////////////////////////////////////////////////////////
                             BENEFICIARY AUTH
@@ -233,25 +197,4 @@ contract VestingBase is Owned {
 
     // @TODO
     function clawBackUnvestedKwenta() external onlyOwner {}
-
-    /*´:°•.°+.*•´.*:˚.°*.˚•´.°:°•.°•.*•´.*:˚.°*.˚•´.°:°•.°+.*•´.*:*/
-    /*                       CLAIM KWENTA                         */
-    /*.•°:°.´+˚.*°.˚:*.´•*.+°.•°:´*.´•*.•°.•°:°.´:•˚°.*°.˚:*.´+°.•*/
-
-    /// @notice claim/pull/transfer $KWENTA which has
-    /// been unlocked and exists in this contract
-    /// @dev beware! beneficiary address is not where balance is pulled to by default
-    /// @param _address: address to transfer $KWENTA to
-    function claimToAddress(address _address) external onlyBeneficiary {
-        // transfer $KWENTA balance to _address
-        bool success = KWENTA.transfer(
-            _address,
-            KWENTA.balanceOf(address(this))
-        );
-
-        // ensure this contract has enough $KWENTA and transfer succeeded
-        if (!success) {
-            revert InsufficientVestingBaseKwentaBalance();
-        }
-    }
 }
