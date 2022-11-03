@@ -114,7 +114,7 @@ contract VestingBase is Owned {
         beneficiary = _beneficiary;
         startDate = _startDate;
         vestingAmount = _vestingAmount;
-        cliffAmount = vestingAmount / 8;
+        cliffAmount = vestingAmount >> 8;
 
         // approve and stake $KWENTA
         KWENTA.approve(address(STAKING_REWARDS), _vestingAmount);
@@ -139,15 +139,17 @@ contract VestingBase is Owned {
     function getUnclaimedVestedAmount() external view returns (uint256) {
         uint256 cliffDatesPassed = getNumberOfCliffDatesPassed();
         uint256 amount;
+        bool[8] memory m_vestedCliffs = vestedCliffs;
+
         // loop through cliffs which are eligible *based on time alone*
-        for (uint256 i = 0; i < cliffDatesPassed; ) {
+        for (uint256 i = cliffDatesPassed; i >= 0; ) {
             // determine which cliffs have NOT been vested
-            if (!vestedCliffs[i]) {
+            if (!m_vestedCliffs[i]) {
                 amount += cliffAmount;
             }
 
             unchecked {
-                ++i;
+                --i;
             }
         }
 
@@ -207,22 +209,25 @@ contract VestingBase is Owned {
     function vest(address _address) external onlyBeneficiary {
         // based on time, how many cliffs dates would be eligible
         uint256 cliffDatesPassed = getNumberOfCliffDatesPassed();
+        bool[8] memory m_vestedCliffs = vestedCliffs;
 
         // loop through cliffs which are eligible *based on time alone*
-        for (uint256 i = 0; i < cliffDatesPassed; ) {
+        for (uint256 i = cliffDatesPassed - 1; i >= 0; ) {
             // determine which cliffs have NOT been vested
-            if (!vestedCliffs[i]) {
+            if (!m_vestedCliffs[i]) {
                 // update cliff as being vested
-                vestedCliffs[i] = true;
+                m_vestedCliffs[i] = true;
 
                 // vest cliff (i.e. unstake it and send to this address)
                 STAKING_REWARDS.unstake(cliffAmount);
             }
 
             unchecked {
-                ++i;
+                --i;
             }
         }
+
+        vestedCliffs = m_vestedCliffs;
 
         // send vested $KWENTA to _address
         KWENTA.transfer(_address, KWENTA.balanceOf(address(this)));
@@ -251,13 +256,14 @@ contract VestingBase is Owned {
     function clawBackUnvestedKwenta() external onlyOwner {
         // based on time, how many cliffs dates would be eligible
         uint256 cliffDatesPassed = getNumberOfCliffDatesPassed();
+        bool[8] memory m_vestedCliffs = vestedCliffs;
 
         // loop through cliffs which are NOT eligible *based on time alone*
         for (uint256 i = 7; i >= cliffDatesPassed; ) {
             // determine which cliffs have NOT been vested
-            if (!vestedCliffs[i]) {
+            if (!m_vestedCliffs[i]) {
                 // update cliff as being vested
-                vestedCliffs[i] = true;
+                m_vestedCliffs[i] = true;
 
                 // vest cliff (i.e. unstake it and send to this address)
                 STAKING_REWARDS.unstake(cliffAmount);
@@ -267,6 +273,8 @@ contract VestingBase is Owned {
                 --i;
             }
         }
+
+        vestedCliffs = m_vestedCliffs;
 
         // send vested $KWENTA to _address
         KWENTA.transfer(owner, KWENTA.balanceOf(address(this)));
