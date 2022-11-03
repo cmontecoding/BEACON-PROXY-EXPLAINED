@@ -114,7 +114,7 @@ contract VestingBase is Owned {
         beneficiary = _beneficiary;
         startDate = _startDate;
         vestingAmount = _vestingAmount;
-        cliffAmount = vestingAmount >> 8;
+        cliffAmount = vestingAmount >> 3;
 
         // approve and stake $KWENTA
         KWENTA.approve(address(STAKING_REWARDS), _vestingAmount);
