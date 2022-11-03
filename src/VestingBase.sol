@@ -140,7 +140,7 @@ contract VestingBase is Owned {
         uint256 cliffDatesPassed = getNumberOfCliffDatesPassed();
         uint256 amount;
         // loop through cliffs which are eligible *based on time alone*
-        for (uint256 i = 0; i < cliffDatesPassed;) {
+        for (uint256 i = 0; i < cliffDatesPassed; ) {
             // determine which cliffs have NOT been vested
             if (!vestedCliffs[i]) {
                 amount += cliffAmount;
@@ -209,7 +209,7 @@ contract VestingBase is Owned {
         uint256 cliffDatesPassed = getNumberOfCliffDatesPassed();
 
         // loop through cliffs which are eligible *based on time alone*
-        for (uint256 i = 0; i < cliffDatesPassed;) {
+        for (uint256 i = 0; i < cliffDatesPassed; ) {
             // determine which cliffs have NOT been vested
             if (!vestedCliffs[i]) {
                 // update cliff as being vested
@@ -253,7 +253,7 @@ contract VestingBase is Owned {
         uint256 cliffDatesPassed = getNumberOfCliffDatesPassed();
 
         // loop through cliffs which are NOT eligible *based on time alone*
-        for (uint256 i = 7; i >= cliffDatesPassed;) {
+        for (uint256 i = 7; i >= cliffDatesPassed; ) {
             // determine which cliffs have NOT been vested
             if (!vestedCliffs[i]) {
                 // update cliff as being vested
