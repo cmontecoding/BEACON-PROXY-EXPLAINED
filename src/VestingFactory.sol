@@ -76,7 +76,7 @@ contract VestingFactory is Owned {
         address _adminDAO,
         address _stakingRewards,
         address _rewardEscrow
-    ) Owned(_adminDAO) {
+    ) payable Owned(_adminDAO) {
         KWENTA = ERC20(_kwenta);
         STAKING_REWARDS = IStakingRewards(_stakingRewards);
         REWARD_ESCROW = IRewardEscrow(_rewardEscrow);
@@ -117,6 +117,7 @@ contract VestingFactory is Owned {
     /// @param _packages: defines vesting package(s)
     function createVestingPackage(Package[] calldata _packages)
         external
+        payable
         onlyOwner
     {
         uint256 index = _packages.length;

@@ -104,7 +104,7 @@ contract VestingBase is Owned {
         address _beneficiary,
         uint256 _startDate,
         uint256 _vestingAmount
-    ) Owned(_adminDAO) {
+    ) payable Owned(_adminDAO) {
         // external contract init
         STAKING_REWARDS = IStakingRewards(_stakingRewards);
         REWARD_ESCROW = IRewardEscrow(_rewardEscrow);
@@ -174,12 +174,12 @@ contract VestingBase is Owned {
     //////////////////////////////////////////////////////////////*/
 
     /// @notice puts rewards in escrow on behalf of beneficiary
-    function harvestRewards() external onlyBeneficiary {
+    function harvestRewards() external payable onlyBeneficiary {
         STAKING_REWARDS.getReward();
     }
 
     /// @notice stakes escrowed $KWENTA
-    function stakeEscrowed() external onlyBeneficiary {
+    function stakeEscrowed() external payable onlyBeneficiary {
         // determine unstaked amount in escrow
         uint256 unstakedEscrow = getNonStakedEscrowAmount();
 
@@ -194,6 +194,7 @@ contract VestingBase is Owned {
     /// @param _address: address vested $KWENTA is sent to
     function vestEscrowed(uint256[] calldata _entryIDs, address _address)
         external
+        payable
         onlyBeneficiary
     {
         // vest claimable $KWENTA which sends vested amount to this address
@@ -206,7 +207,7 @@ contract VestingBase is Owned {
 
     /// @notice unstakes ALL available $KWENTA
     /// @param _address: address vested $KWENTA is sent to
-    function vest(address _address) external onlyBeneficiary {
+    function vest(address _address) external payable onlyBeneficiary {
         // based on time, how many cliffs dates would be eligible
         uint256 cliffDatesPassed = getNumberOfCliffDatesPassed();
         bool[8] memory m_vestedCliffs = vestedCliffs;
@@ -241,6 +242,7 @@ contract VestingBase is Owned {
     /// @param _newBeneficiary: address for new beneficiary
     function transferBeneficiaryOwnershipTo(address _newBeneficiary)
         external
+        payable
         onlyBeneficiary
     {
         beneficiary = _newBeneficiary;
@@ -253,7 +255,7 @@ contract VestingBase is Owned {
     /// @notice clawing back will unstake $KWENTA and return $KWENTA to the owner
     /// @dev can only be called by AdminDAO (i.e. owner)
     /// @dev does NOT include unclaimed KWENTA which is eligible for vesting
-    function clawBackUnvestedKwenta() external onlyOwner {
+    function clawBackUnvestedKwenta() external payable onlyOwner {
         // based on time, how many cliffs dates would be eligible
         uint256 cliffDatesPassed = getNumberOfCliffDatesPassed();
         bool[8] memory m_vestedCliffs = vestedCliffs;
