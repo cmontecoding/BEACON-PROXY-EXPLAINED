@@ -112,10 +112,12 @@ contract VestingFactory is Owned {
     /// @param _beneficiary: defines vesting package(s) beneficiary
     /// @param _startDate: defines vesting package(s) startDate
     /// @param _vestingAmount: defines vesting package(s) vestingAmount
+    /// @param _salt: random data used as an additional input to a one-way function (deploy)
     function createVestingPackage(
         address[] calldata _beneficiary,
         uint256[] calldata _startDate,
-        uint256[] calldata _vestingAmount
+        uint256[] calldata _vestingAmount,
+        uint256 _salt
     ) external payable onlyOwner {
         // number of cc vesting packages
         uint256 length = _beneficiary.length;
@@ -148,7 +150,8 @@ contract VestingFactory is Owned {
             _createVestingPackage(
                 _beneficiary[length],
                 _startDate[length],
-                _vestingAmount[length]
+                _vestingAmount[length],
+                _salt
             );
         } while (length != 0);
     }
@@ -157,34 +160,67 @@ contract VestingFactory is Owned {
     /// @param _beneficiary: defines vesting package beneficiary
     /// @param _startDate: defines vesting package startDate
     /// @param _vestingAmount: defines vesting package vestingAmount
+    /// @param _salt: random data used as an additional input to a one-way function (deploy)
     function _createVestingPackage(
         address _beneficiary,
         uint256 _startDate,
-        uint256 _vestingAmount
+        uint256 _vestingAmount,
+        uint256 _salt
     ) internal {
-        // create VestingBase contract
-        VestingBase vb = new VestingBase(
-            address(STAKING_REWARDS),
-            address(REWARD_ESCROW),
-            address(KWENTA),
-            owner,
-            _beneficiary,
-            _startDate,
-            _vestingAmount
+        // bytecode of contract to be deployed
+        bytes memory base = abi.encodePacked(
+            type(VestingBase).creationCode,
+            abi.encode(
+                address(STAKING_REWARDS),
+                address(REWARD_ESCROW),
+                address(KWENTA),
+                owner,
+                _beneficiary,
+                _startDate,
+                _vestingAmount
+            )
         );
 
-        // map beneficiary to VestingBase contract address
-        ccVestingAddresses[_beneficiary] = address(vb);
+        // get a hash concatenating args passed to encodePacked
+        bytes32 hash = keccak256(
+            abi.encodePacked(
+                bytes1(0xff), // 0
+                address(this), // address of factory contract
+                _salt, // a random salt
+                keccak256(base) // bytecode of contract to be deployed
+            )
+        );
+
+        // Cast last 20 bytes of hash to address
+        address vbAddress = address(uint160(uint256(hash)));
 
         // transfer $KWENTA to new contract
-        bool success = KWENTA.transferFrom(owner, address(vb), _vestingAmount);
+        bool success = KWENTA.transferFrom(owner, vbAddress, _vestingAmount);
 
         // ensure owner has enough $KWENTA and transfer succeeded
         if (!success) {
             revert KwentaTransferFailed();
         }
 
+        // This syntax is a newer way to invoke create2 without assembly, you just need to pass salt
+        // https://docs.soliditylang.org/en/latest/control-structures.html#salted-contract-creations-create2
+        VestingBase vb = new VestingBase{salt: bytes32(_salt)}({
+            _stakingRewards: address(STAKING_REWARDS),
+            _rewardEscrow: address(REWARD_ESCROW),
+            _kwenta: address(KWENTA),
+            _adminDAO: owner,
+            _beneficiary: _beneficiary,
+            _startDate: _startDate,
+            _vestingAmount: _vestingAmount
+        });
+
+        // sanity check
+        assert(address(vb) == vbAddress);
+
+        // map beneficiary to VestingBase contract address
+        ccVestingAddresses[_beneficiary] = vbAddress;
+
         // emit event
-        emit PackageCreated(address(vb), _beneficiary);
+        emit PackageCreated(vbAddress, _beneficiary);
     }
 }
