@@ -62,6 +62,9 @@ contract VestingFactory is Owned {
     /// @notice thrown when owner attempts to tranfer $KWENTA and it fails
     error KwentaTransferFailed();
 
+    /// @notice thrown when param lengths do not match
+    error InvalidPackageParams();
+
     /*//////////////////////////////////////////////////////////////
                             CONSTRUCTOR
     //////////////////////////////////////////////////////////////*/
@@ -104,65 +107,77 @@ contract VestingFactory is Owned {
                             FACTORY LOGIC
     //////////////////////////////////////////////////////////////*/
 
-    /// @notice beneficiary: address which package is for (i.e. CC's address)
-    /// @notice startDate: starting date of vesting package
-    /// @notice vestingAmount: total amount of $KWENTA token in package
-    struct Package {
-        address beneficiary;
-        uint256 startDate;
-        uint256 vestingAmount;
-    }
-
     /// @notice create vesting package(s) for given account(s)
-    /// @param _packages: defines vesting package(s)
-    function createVestingPackage(Package[] calldata _packages)
-        external
-        payable
-        onlyOwner
-    {
-        uint256 index = _packages.length;
-        if (index == 0) revert NoPackagesSpecified();
+    /// @dev owner must approve contract to spend $KWENTA
+    /// @param _beneficiary: defines vesting package(s) beneficiary
+    /// @param _startDate: defines vesting package(s) startDate
+    /// @param _vestingAmount: defines vesting package(s) vestingAmount
+    function createVestingPackage(
+        address[] calldata _beneficiary,
+        uint256[] calldata _startDate,
+        uint256[] calldata _vestingAmount
+    ) external payable onlyOwner {
+        // number of cc vesting packages
+        uint256 length = _beneficiary.length;
+
+        // if lengths are zero, thow
+        if (length == 0) revert NoPackagesSpecified();
+
+        // if not all params are the same length, throw
+        if (length != _startDate.length || length != _vestingAmount.length) {
+            revert InvalidPackageParams();
+        }
+
+        // create VestingBase contract for each package
         do {
             unchecked {
-                --index;
+                --length;
             }
-            _createVestingPackage(_packages[index]);
-        } while (index != 0);
+
+            // ensure beneficiary is unique, else would overwrite package
+            /// @dev design decision since contracts will be interacted with
+            /// mostly via etherscan and we do not want to rely on events/
+            /// subgraphs for keeping track of VestingBase addresses
+            if (ccVestingAddresses[_beneficiary[length]] != address(0)) {
+                revert PackageAlreadyCreated(
+                    _beneficiary[length],
+                    ccVestingAddresses[_beneficiary[length]]
+                );
+            }
+
+            _createVestingPackage(
+                _beneficiary[length],
+                _startDate[length],
+                _vestingAmount[length]
+            );
+        } while (length != 0);
     }
 
     /// @notice create vesting package for given address
-    /// @dev owner sends $KWENTA to new VestingBase contract
-    /// @dev owner must approve contract to spend $KWENTA
-    /// @param _package: defines vesting package
-    function _createVestingPackage(Package calldata _package) internal {
-        // ensure beneficiary is unique
-        if (ccVestingAddresses[_package.beneficiary] != address(0)) {
-            revert PackageAlreadyCreated(
-                _package.beneficiary,
-                ccVestingAddresses[_package.beneficiary]
-            );
-        }
-
+    /// @param _beneficiary: defines vesting package beneficiary
+    /// @param _startDate: defines vesting package startDate
+    /// @param _vestingAmount: defines vesting package vestingAmount
+    function _createVestingPackage(
+        address _beneficiary,
+        uint256 _startDate,
+        uint256 _vestingAmount
+    ) internal {
         // create VestingBase contract
         VestingBase vb = new VestingBase(
             address(STAKING_REWARDS),
             address(REWARD_ESCROW),
             address(KWENTA),
             owner,
-            _package.beneficiary,
-            _package.startDate,
-            _package.vestingAmount
+            _beneficiary,
+            _startDate,
+            _vestingAmount
         );
 
         // map beneficiary to VestingBase contract address
-        ccVestingAddresses[_package.beneficiary] = address(vb);
+        ccVestingAddresses[_beneficiary] = address(vb);
 
         // transfer $KWENTA to new contract
-        bool success = KWENTA.transferFrom(
-            owner,
-            address(vb),
-            _package.vestingAmount
-        );
+        bool success = KWENTA.transferFrom(owner, address(vb), _vestingAmount);
 
         // ensure owner has enough $KWENTA and transfer succeeded
         if (!success) {
@@ -170,6 +185,6 @@ contract VestingFactory is Owned {
         }
 
         // emit event
-        emit PackageCreated(address(vb), _package.beneficiary);
+        emit PackageCreated(address(vb), _beneficiary);
     }
 }
