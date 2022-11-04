@@ -30,6 +30,20 @@ contract VestingTest is Test {
     // helpful state for testing
     uint256 kwentaBalanceOfSR;
 
+    function mintKwentaTo(address dest, uint256 amount) public {
+        vm.prank(SUPPLY_SCHEDULE);
+        kwenta.mint(dest, amount);
+    }
+
+    function increaseKwentaAllowanceFor(
+        address owner,
+        address dest,
+        uint256 amount
+    ) public {
+        vm.prank(owner);
+        kwenta.approve(dest, amount);
+    }
+
     function setUp() public {
         // create fork of optimism goerli test network
         optimismGoerliFork = vm.createFork(RPC_URL, BLOCK);
@@ -44,8 +58,7 @@ contract VestingTest is Test {
         kwentaBalanceOfSR = kwenta.balanceOf(STAKING_REWARDS);
 
         // mint kwenta to DAO
-        vm.prank(SUPPLY_SCHEDULE);
-        kwenta.mint(DAO, TEST_AMOUNT);
+        mintKwentaTo(DAO, TEST_AMOUNT);
 
         // deploy factory
         /// @notice this addres is the owner
@@ -57,8 +70,7 @@ contract VestingTest is Test {
         });
 
         // approve factory to spend kwenta
-        vm.prank(DAO);
-        kwenta.approve(address(factory), TEST_AMOUNT);
+        increaseKwentaAllowanceFor(DAO, address(factory), TEST_AMOUNT);
 
         // create base
         address[] memory a = new address[](1);
@@ -85,6 +97,25 @@ contract VestingTest is Test {
 
     function testFactoryOwnerSet() public {
         assertEq(factory.owner(), DAO);
+    }
+
+    function testCreateVestingPackages(uint256 salt) public {
+        mintKwentaTo(DAO, 1);
+        increaseKwentaAllowanceFor(DAO, address(factory), TEST_AMOUNT);
+
+        address[] memory a = new address[](1);
+        a[0] = address(uint160(uint256(keccak256(abi.encodePacked(salt)))));
+        uint256[] memory b = new uint256[](1);
+        b[0] = block.timestamp;
+        uint256[] memory c = new uint256[](1);
+        c[0] = 1; // small non-zero value
+        vm.prank(DAO);
+        factory.createVestingPackage({
+            _beneficiary: a,
+            _startDate: b,
+            _vestingAmount: c,
+            _salt: salt
+        });
     }
 
     /*//////////////////////////////////////////////////////////////
