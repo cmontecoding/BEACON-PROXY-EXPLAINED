@@ -89,11 +89,6 @@ contract VestingFactory is Owned {
                             VIEWS
     //////////////////////////////////////////////////////////////*/
 
-    /// @return current $KWENTA balance
-    function getContractBalance() external view returns (uint256) {
-        return KWENTA.balanceOf(address(this));
-    }
-
     /// @return cc's vesting contract address
     function getVestingBaseAddress(address _address)
         external
@@ -141,10 +136,12 @@ contract VestingFactory is Owned {
             /// mostly via etherscan and we do not want to rely on events/
             /// subgraphs for keeping track of VestingBase addresses
             if (ccVestingAddresses[_beneficiary[length]] != address(0)) {
-                revert PackageAlreadyCreated(
-                    _beneficiary[length],
-                    ccVestingAddresses[_beneficiary[length]]
-                );
+                revert PackageAlreadyCreated({
+                    vestingBaseAddress: ccVestingAddresses[
+                        _beneficiary[length]
+                    ],
+                    beneficiary: _beneficiary[length]
+                });
             }
 
             _createVestingPackage(
