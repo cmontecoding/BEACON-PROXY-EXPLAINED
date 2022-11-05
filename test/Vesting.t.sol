@@ -30,6 +30,16 @@ contract VestingTest is Test {
     // helpful state for testing
     uint256 kwentaBalanceOfSR;
 
+    // events we test for
+    event PackageCreated(
+        address indexed vestingBaseAddress,
+        address indexed beneficiary
+    );
+
+    /*//////////////////////////////////////////////////////////////
+                            UTILS
+    //////////////////////////////////////////////////////////////*/
+
     function mintKwentaTo(address dest, uint256 amount) public {
         vm.prank(SUPPLY_SCHEDULE);
         kwenta.mint(dest, amount);
@@ -44,6 +54,44 @@ contract VestingTest is Test {
         kwenta.approve(dest, amount);
     }
 
+    function predictAddressForBase(
+        uint256 salt,
+        address beneficiary,
+        uint256 startDate,
+        uint256 vestingAmount
+    ) public view returns (address) {
+        // bytecode of contract to be deployed
+        bytes memory baseBytes = abi.encodePacked(
+            type(VestingBase).creationCode,
+            abi.encode(
+                STAKING_REWARDS,
+                REWARD_ESCROW,
+                KWENTA,
+                DAO,
+                beneficiary,
+                startDate,
+                vestingAmount
+            )
+        );
+
+        // get a hash concatenating args passed to encodePacked
+        bytes32 hash = keccak256(
+            abi.encodePacked(
+                bytes1(0xff), // 0
+                address(factory), // address of factory contract
+                salt, // a random salt
+                keccak256(baseBytes) // bytecode of contract to be deployed
+            )
+        );
+
+        // Cast last 20 bytes of hash to address
+        return address(uint160(uint256(hash)));
+    }
+
+    /*//////////////////////////////////////////////////////////////
+                            SETUP
+    //////////////////////////////////////////////////////////////*/
+
     function setUp() public {
         // create fork of optimism goerli test network
         optimismGoerliFork = vm.createFork(RPC_URL, BLOCK);
@@ -54,7 +102,7 @@ contract VestingTest is Test {
         // attach kwenta to correct address
         kwenta = Kwenta(KWENTA);
 
-        // establish kwenta staked at this block
+        // establish amount of $KWENTA *already* staked at this block
         kwentaBalanceOfSR = kwenta.balanceOf(STAKING_REWARDS);
 
         // mint kwenta to DAO
@@ -99,16 +147,191 @@ contract VestingTest is Test {
         assertEq(factory.owner(), DAO);
     }
 
-    function testCreateVestingPackages(uint256 salt) public {
+    function testPackageCreatedEvent() public {
+        // setup for this test
         mintKwentaTo(DAO, 1);
         increaseKwentaAllowanceFor(DAO, address(factory), TEST_AMOUNT);
 
+        // generate base data (beneficiary, startDate, vesting amount)
+        address[] memory a = new address[](1);
+        a[0] = address(uint160(uint256(keccak256(abi.encodePacked(SALT)))));
+        uint256[] memory b = new uint256[](1);
+        b[0] = block.timestamp;
+        uint256[] memory c = new uint256[](1);
+        c[0] = 1; // small non-zero value
+
+        // Check topic 1 and topic 2, but do not check data
+        vm.expectEmit(true, true, false, false);
+        // The event we expect
+        emit PackageCreated(
+            predictAddressForBase(SALT, a[0], b[0], c[0]),
+            a[0]
+        );
+
+        // deploy base
+        vm.prank(DAO);
+        factory.createVestingPackage({
+            _beneficiary: a,
+            _startDate: b,
+            _vestingAmount: c,
+            _salt: SALT
+        });
+    }
+
+    function testCannotCreateTwoPackagesForSameAddress() public {
+        // setup for this test
+        mintKwentaTo(DAO, 1);
+        increaseKwentaAllowanceFor(DAO, address(factory), TEST_AMOUNT);
+
+        // generate base data (beneficiary, startDate, vesting amount)
+        address[] memory a = new address[](1);
+        a[0] = address(uint160(uint256(keccak256(abi.encodePacked(SALT)))));
+        uint256[] memory b = new uint256[](1);
+        b[0] = block.timestamp;
+        uint256[] memory c = new uint256[](1);
+        c[0] = 1; // small non-zero value
+
+        // deploy base
+        vm.prank(DAO);
+        factory.createVestingPackage({
+            _beneficiary: a,
+            _startDate: b,
+            _vestingAmount: c,
+            _salt: SALT
+        });
+
+        // expect next call to revert
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                VestingFactory.PackageAlreadyCreated.selector,
+                factory.getVestingBaseAddress(a[0]),
+                a[0]
+            )
+        );
+
+        // attempt to deploy another base w/ same benficiary
+        vm.prank(DAO);
+        factory.createVestingPackage({
+            _beneficiary: a,
+            _startDate: b,
+            _vestingAmount: c,
+            _salt: SALT
+        });
+    }
+
+    function testCannotPassEmptyParams() public {
+        // setup for this test
+        mintKwentaTo(DAO, 1);
+        increaseKwentaAllowanceFor(DAO, address(factory), TEST_AMOUNT);
+
+        // generate base data (beneficiary, startDate, vesting amount)
+        address[] memory a;
+        uint256[] memory b;
+        uint256[] memory c;
+
+        // expect next call to revert
+        vm.expectRevert(
+            abi.encodeWithSelector(VestingFactory.NoPackagesSpecified.selector)
+        );
+
+        // attempt to deploy base w/ empty params
+        vm.prank(DAO);
+        factory.createVestingPackage({
+            _beneficiary: a,
+            _startDate: b,
+            _vestingAmount: c,
+            _salt: SALT
+        });
+    }
+
+    function testParamLengthsMustMatch() public {
+        // setup for this test
+        mintKwentaTo(DAO, 1);
+        increaseKwentaAllowanceFor(DAO, address(factory), TEST_AMOUNT);
+
+        // generate base data (beneficiary, startDate, vesting amount)
+        address[] memory a = new address[](2);
+        uint256[] memory b = new uint256[](3);
+        uint256[] memory c = new uint256[](4);
+
+        // expect next call to revert
+        vm.expectRevert(
+            abi.encodeWithSelector(VestingFactory.InvalidPackageParams.selector)
+        );
+
+        // attempt to deploy base w/ params of differing lengths
+        vm.prank(DAO);
+        factory.createVestingPackage({
+            _beneficiary: a,
+            _startDate: b,
+            _vestingAmount: c,
+            _salt: SALT
+        });
+    }
+
+    function testCreateMultiplePackages() public {
+        // setup for this test
+        mintKwentaTo(DAO, TEST_AMOUNT);
+        increaseKwentaAllowanceFor(DAO, address(factory), TEST_AMOUNT);
+
+        // generate base data (beneficiary, startDate, vesting amount)
+        address[] memory a = new address[](4);
+        a[0] = address(uint160(uint256(keccak256(abi.encodePacked(SALT + 1)))));
+        a[1] = address(uint160(uint256(keccak256(abi.encodePacked(SALT + 2)))));
+        a[2] = address(uint160(uint256(keccak256(abi.encodePacked(SALT + 3)))));
+        a[3] = address(uint160(uint256(keccak256(abi.encodePacked(SALT + 4)))));
+        uint256[] memory b = new uint256[](4);
+        b[0] = block.timestamp + 1;
+        b[1] = block.timestamp + 2;
+        b[2] = block.timestamp + 3;
+        b[3] = block.timestamp + 4;
+        uint256[] memory c = new uint256[](4);
+        c[0] = 1;
+        c[1] = 2;
+        c[2] = 3;
+        c[3] = 4;
+
+        // deploy base(s)
+        vm.prank(DAO);
+        factory.createVestingPackage({
+            _beneficiary: a,
+            _startDate: b,
+            _vestingAmount: c,
+            _salt: SALT
+        });
+
+        address predictedAddr;
+        address actualAddr;
+        for (uint256 i = 0; i < 4; i++) {
+            predictedAddr = predictAddressForBase(SALT, a[i], b[i], c[i]);
+            actualAddr = factory.getVestingBaseAddress(a[i]);
+            assertEq(predictedAddr, actualAddr);
+        }
+    }
+
+    /**
+     * Ensure address prediction method works.
+     * Below, calculate address the same way it is done
+     * in VestingFactory.sol and test the base it deploys matches
+     * the address this test predicts
+     */
+    function testCreateVestingPackages(uint256 salt) public {
+        // setup for this test
+        mintKwentaTo(DAO, 1);
+        increaseKwentaAllowanceFor(DAO, address(factory), TEST_AMOUNT);
+
+        // generate base data (beneficiary, startDate, vesting amount)
         address[] memory a = new address[](1);
         a[0] = address(uint160(uint256(keccak256(abi.encodePacked(salt)))));
         uint256[] memory b = new uint256[](1);
         b[0] = block.timestamp;
         uint256[] memory c = new uint256[](1);
         c[0] = 1; // small non-zero value
+
+        // predict address it will be deployed to internally
+        address predictedAddr = predictAddressForBase(salt, a[0], b[0], c[0]);
+
+        // deploy base with same params
         vm.prank(DAO);
         factory.createVestingPackage({
             _beneficiary: a,
@@ -116,6 +339,12 @@ contract VestingTest is Test {
             _vestingAmount: c,
             _salt: salt
         });
+
+        // fetch actual deployed address
+        address actualAddr = factory.getVestingBaseAddress(a[0]);
+
+        // compare to what we expect
+        assertEq(actualAddr, predictedAddr);
     }
 
     /*//////////////////////////////////////////////////////////////
