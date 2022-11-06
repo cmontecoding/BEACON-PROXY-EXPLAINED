@@ -424,4 +424,34 @@ contract VestingTest is Test {
             base.getNumberOfCliffDatesPassed() * (TEST_AMOUNT / 8)
         );
     }
+
+    function testOnlyBeneficiary_HarvestRewards() public {}
+
+    function testOnlyBeneficiary_StakeEscrowed() public {}
+
+    function testOnlyBeneficiary_VestEscrowed() public {}
+
+    function testOnlyBeneficiary_Vest() public {}
+
+    function testOnlyOwner_ClawBackUnvestedKwenta() public {}
+
+    function testTransferBeneficiaryOwnershipTo() public {}
+
+    function testClawBackUnvestedKwenta() public {}
+
+    function testClawBackAndVest() public {}
+
+    function testVestAndClawback() public {}
+
+    function testTryToVestAfterClawback() public {}
+
+    function testTryToClawbackAfterTest() public {}
+
+    function testHarvestRewards() public {}
+
+    function testStakeEscrowed() public {}
+
+    function testVestEscrowed() public {}
+
+    function testClawbackWhenAllCliffsPassed() public {}
 }
