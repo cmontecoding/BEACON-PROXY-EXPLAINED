@@ -92,7 +92,7 @@ contract VestingBase is Owned {
     //////////////////////////////////////////////////////////////*/
 
     // restricts function access to beneficiary address
-    modifier onlyBeneficiary() virtual {
+    modifier onlyBeneficiary() {
         if (msg.sender != beneficiary) {
             revert NotBeneficiary();
         }
@@ -143,6 +143,7 @@ contract VestingBase is Owned {
     //////////////////////////////////////////////////////////////*/
 
     /// @return last eligible cliff date
+    /// @dev returns startDate if no cliff has been passed
     function getLastVestingCliffDate() external view returns (uint256) {
         return startDate + (getNumberOfCliffDatesPassed() * SIX_MONTHS);
     }
