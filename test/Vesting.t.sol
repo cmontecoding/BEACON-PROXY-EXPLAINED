@@ -313,41 +313,45 @@ contract VestingTest is Test {
      * in VestingFactory.sol and test the base it deploys matches
      * the address this test predicts
      */
-    // function testCreateVestingPackages(uint256 salt) public {
-    //     // setup for this test
-    //     mintKwentaTo(DAO, 1);
-    //     increaseKwentaAllowanceFor(DAO, address(factory), TEST_AMOUNT);
+    function testCreateVestingPackages(uint256 salt) public {
+        // setup for this test
+        mintKwentaTo(DAO, 1);
+        increaseKwentaAllowanceFor(DAO, address(factory), TEST_AMOUNT);
 
-    //     // generate base data (beneficiary, startDate, vesting amount)
-    //     address[] memory a = new address[](1);
-    //     a[0] = address(uint160(uint256(keccak256(abi.encodePacked(salt)))));
-    //     uint256[] memory b = new uint256[](1);
-    //     b[0] = block.timestamp;
-    //     uint256[] memory c = new uint256[](1);
-    //     c[0] = 1; // small non-zero value
+        // generate base data (beneficiary, startDate, vesting amount)
+        address[] memory a = new address[](1);
+        a[0] = address(uint160(uint256(keccak256(abi.encodePacked(salt)))));
+        uint256[] memory b = new uint256[](1);
+        b[0] = block.timestamp;
+        uint256[] memory c = new uint256[](1);
+        c[0] = 1; // small non-zero value
 
-    //     // predict address it will be deployed to internally
-    //     address predictedAddr = predictAddressForBase(salt, a[0], b[0], c[0]);
+        // predict address it will be deployed to internally
+        address predictedAddr = predictAddressForBase(salt, a[0], b[0], c[0]);
 
-    //     // deploy base with same params
-    //     vm.prank(DAO);
-    //     factory.createVestingPackage({
-    //         _beneficiary: a,
-    //         _startDate: b,
-    //         _vestingAmount: c,
-    //         _salt: salt
-    //     });
+        // deploy base with same params
+        vm.prank(DAO);
+        factory.createVestingPackage({
+            _beneficiary: a,
+            _startDate: b,
+            _vestingAmount: c,
+            _salt: salt
+        });
 
-    //     // fetch actual deployed address
-    //     address actualAddr = factory.getVestingBaseAddress(a[0]);
+        // fetch actual deployed address
+        address actualAddr = factory.getVestingBaseAddress(a[0]);
 
-    //     // compare to what we expect
-    //     assertEq(actualAddr, predictedAddr);
-    // }
+        // compare to what we expect
+        assertEq(actualAddr, predictedAddr);
+    }
 
     /*//////////////////////////////////////////////////////////////
                             BASE
     //////////////////////////////////////////////////////////////*/
+
+    /**
+     * INTERNALS
+     */
 
     function testBaseOwnerSet() public {
         assertEq(base.owner(), DAO);
@@ -361,9 +365,62 @@ contract VestingTest is Test {
         assertEq(EOA, base.beneficiary());
     }
 
-    function testGetStakedAmount() public {
-        assertEq(TEST_AMOUNT, base.getStakedAmount());
+    /**
+     * AUTH
+     */
+
+    function testOnlyBeneficiary_HarvestRewards() public {
+        // expect next call to revert
+        vm.expectRevert(
+            abi.encodeWithSelector(VestingBase.NotBeneficiary.selector)
+        );
+
+        // attempt to deploy base w/ params of differing lengths
+        base.harvestRewards();
     }
+
+    function testOnlyBeneficiary_StakeEscrowed() public {
+        // expect next call to revert
+        vm.expectRevert(
+            abi.encodeWithSelector(VestingBase.NotBeneficiary.selector)
+        );
+
+        // attempt to deploy base w/ params of differing lengths
+        base.stakeEscrowed();
+    }
+
+    function testOnlyBeneficiary_VestEscrowed() public {
+        // expect next call to revert
+        vm.expectRevert(
+            abi.encodeWithSelector(VestingBase.NotBeneficiary.selector)
+        );
+
+        // attempt to deploy base w/ params of differing lengths
+        base.vestEscrowed(new uint256[](1), address(0));
+    }
+
+    function testOnlyBeneficiary_Vest() public {
+        // expect next call to revert
+        vm.expectRevert(
+            abi.encodeWithSelector(VestingBase.NotBeneficiary.selector)
+        );
+
+        // attempt to deploy base w/ params of differing lengths
+        base.vest(address(0));
+    }
+
+    function testOnlyOwner_ClawBackUnvestedKwenta() public {
+        // expect next call to revert
+        vm.expectRevert(bytes("UNAUTHORIZED"));
+
+        // attempt to deploy base w/ params of differing lengths
+        vm.prank(EOA);
+        base.clawBackUnvestedKwenta();
+    }
+
+    /**
+     * VIEWS
+     */
 
     function testNoCliffsHavePassed() public {
         assertEq(0, base.getNumberOfCliffDatesPassed());
@@ -397,11 +454,29 @@ contract VestingTest is Test {
         assertEq(base.getUnclaimedVestedAmount(), 0);
     }
 
-    function testVest(uint32 x) public {
+    /**
+     * VEST/CLAWBACK LOGIC
+     */
+
+    function testVest() public {
+        vm.warp(block.timestamp + SIX_MONTHS);
+
+        vm.prank(EOA);
+        base.vest(EOA);
+        assertEq(
+            kwenta.balanceOf(EOA),
+            base.getNumberOfCliffDatesPassed() * (TEST_AMOUNT / 8)
+        );
+    }
+
+    function testVestFuzz(uint32 x) public {
         vm.warp(block.timestamp + uint256(x));
 
         if (x < SIX_MONTHS) {
-            // @TODO test error
+            // expect next call to revert
+            vm.expectRevert(bytes("StakingRewards: Cannot Unstake 0"));
+            vm.prank(EOA);
+            base.vest(EOA);
         } else {
             vm.prank(EOA);
             base.vest(EOA);
@@ -425,33 +500,254 @@ contract VestingTest is Test {
         );
     }
 
-    function testOnlyBeneficiary_HarvestRewards() public {}
+    function testTransferBeneficiaryOwnershipTo() public {
+        assertEq(EOA, base.beneficiary());
+        vm.prank(EOA);
+        base.transferBeneficiaryOwnershipTo(DAO);
+        assertEq(DAO, base.beneficiary());
+    }
 
-    function testOnlyBeneficiary_StakeEscrowed() public {}
+    function testClawBackUnvestedKwenta() public {
+        vm.prank(DAO);
+        base.clawBackUnvestedKwenta();
+        assertEq(
+            kwenta.balanceOf(DAO),
+            (8 - base.getNumberOfCliffDatesPassed()) * (TEST_AMOUNT / 8)
+        );
+    }
 
-    function testOnlyBeneficiary_VestEscrowed() public {}
+    function testClawBackUnvestedKwentaFuzz(uint32 x) public {
+        vm.warp(block.timestamp + uint256(x));
 
-    function testOnlyBeneficiary_Vest() public {}
+        if (x >= SIX_MONTHS * 8) {
+            // expect next call to revert
+            vm.expectRevert(
+                abi.encodeWithSelector(VestingBase.AllCliffsEligible.selector)
+            );
+            vm.prank(DAO);
+            base.clawBackUnvestedKwenta();
+        } else {
+            vm.prank(DAO);
+            base.clawBackUnvestedKwenta();
+            assertEq(
+                kwenta.balanceOf(DAO),
+                (8 - base.getNumberOfCliffDatesPassed()) * (TEST_AMOUNT / 8)
+            );
+        }
+    }
 
-    function testOnlyOwner_ClawBackUnvestedKwenta() public {}
+    function testClawBackAndVest(uint8 i) public {
+        // ensure i = [1 - 8]
+        i = (i % 8) + 1;
 
-    function testTransferBeneficiaryOwnershipTo() public {}
+        // skip so i cliff(s) is/are eligible
+        vm.warp(block.timestamp + (SIX_MONTHS * i));
 
-    function testClawBackUnvestedKwenta() public {}
+        // owner claw back all available cliffs (7)
+        if (i == 8) {
+            // expect next call to revert
+            vm.expectRevert(
+                abi.encodeWithSelector(VestingBase.AllCliffsEligible.selector)
+            );
+            vm.prank(DAO);
+            base.clawBackUnvestedKwenta();
+        } else {
+            vm.prank(DAO);
+            base.clawBackUnvestedKwenta();
+        }
 
-    function testClawBackAndVest() public {}
+        // cc vests all available cliffs (i)
+        vm.prank(EOA);
+        base.vest(EOA);
 
-    function testVestAndClawBack() public {}
+        // assert amounts vested are correct
+        assertEq(kwenta.balanceOf(DAO), (8 - i) * (TEST_AMOUNT / 8));
+        assertEq(kwenta.balanceOf(EOA), i * (TEST_AMOUNT / 8));
+    }
 
-    function testTryToVestAfterClawBack() public {}
+    function testVestAndClawBack(uint8 i) public {
+        // ensure i = [1 - 8]
+        i = (i % 8) + 1;
 
-    function testTryToClawBackAfterTest() public {}
+        // skip so i cliff(s) is/are eligible
+        vm.warp(block.timestamp + (SIX_MONTHS * i));
+
+        // cc vests all available cliffs (i)
+        vm.prank(EOA);
+        base.vest(EOA);
+
+        // owner claw back all available cliffs (7)
+        if (i == 8) {
+            // expect next call to revert
+            vm.expectRevert(
+                abi.encodeWithSelector(VestingBase.AllCliffsEligible.selector)
+            );
+            vm.prank(DAO);
+            base.clawBackUnvestedKwenta();
+        } else {
+            vm.prank(DAO);
+            base.clawBackUnvestedKwenta();
+        }
+
+        // assert amounts vested are correct
+        assertEq(kwenta.balanceOf(DAO), (8 - i) * (TEST_AMOUNT / 8));
+        assertEq(kwenta.balanceOf(EOA), i * (TEST_AMOUNT / 8));
+    }
+
+    function testTryToVestAfterClawBackFuzz() public {
+        // claw back all 8 cliffs
+        vm.prank(DAO);
+        base.clawBackUnvestedKwenta();
+
+        // skip 8 cliffs
+        vm.warp(block.timestamp + (SIX_MONTHS * 8));
+
+        // cc attempts to vest
+        // expect next call to revert
+        vm.expectRevert(bytes("StakingRewards: Cannot Unstake 0"));
+        vm.prank(EOA);
+        base.vest(EOA);
+    }
+
+    function testTryToClawBackAfterVest() public {
+        // skip 8 cliffs
+        vm.warp(block.timestamp + (SIX_MONTHS * 8));
+
+        // cc vests all 8 cliffs
+        vm.prank(EOA);
+        base.vest(EOA);
+
+        // attempt to claw back
+        // expect next call to revert
+        vm.expectRevert(
+            abi.encodeWithSelector(VestingBase.AllCliffsEligible.selector)
+        );
+        vm.prank(DAO);
+        base.clawBackUnvestedKwenta();
+    }
+
+    function testClawBackAfterVest() public {
+        // skip 4 cliffs
+        vm.warp(block.timestamp + (SIX_MONTHS * 4));
+
+        // cc vests 4 cliffs
+        vm.prank(EOA);
+        base.vest(EOA);
+
+        // claw back 4 cliffs
+        vm.prank(DAO);
+        base.clawBackUnvestedKwenta();
+
+        // assert amounts vested are correct
+        assertEq(kwenta.balanceOf(DAO), 4 * (TEST_AMOUNT / 8));
+        assertEq(kwenta.balanceOf(EOA), 4 * (TEST_AMOUNT / 8));
+    }
+
+    function testCannotVestTwiceInSameCliff() public {
+        // skip 4 cliffs
+        vm.warp(block.timestamp + (SIX_MONTHS * 4));
+
+        // cc vests 4 cliffs
+        vm.prank(EOA);
+        base.vest(EOA);
+
+        // cc tries to vest 4 cliffs again
+        vm.expectRevert(bytes("StakingRewards: Cannot Unstake 0"));
+        vm.prank(EOA);
+        base.vest(EOA);
+    }
+
+    function testCannotClawBackTwice() public {
+        // skip 4 cliffs
+        vm.warp(block.timestamp + (SIX_MONTHS * 4));
+
+        // claw back 4 cliffs
+        vm.prank(DAO);
+        base.clawBackUnvestedKwenta();
+
+        // owner tries to claw back 4 cliffs again
+        vm.expectRevert(
+            abi.encodeWithSelector(VestingBase.CanOnlyClawBackOnce.selector)
+        );
+        vm.prank(DAO);
+        base.clawBackUnvestedKwenta();
+    }
+
+    /**
+     * SCENARIOS
+     * @dev following show scenarios where
+     * (1) cc has vested cliffs
+     * (2) more time passes
+     * (3) owner claws back all un-passed cliffs
+     * (4) more time passes
+     * (4) cc vests cliffs which became eligible on step (2) but not clawed back in step (3)
+     */
+
+    function testVestClawBackScenario_1() public {
+        // skip 1 cliff
+        vm.warp(block.timestamp + (SIX_MONTHS));
+
+        // cc vests 1 cliff
+        vm.prank(EOA);
+        base.vest(EOA);
+
+        // skip 2 cliffs
+        vm.warp(block.timestamp + (SIX_MONTHS * 2));
+
+        // owner claws back 5 cliffs
+        vm.prank(DAO);
+        base.clawBackUnvestedKwenta();
+
+        // skip > 8 cliffs worth of time
+        vm.warp(block.timestamp + (SIX_MONTHS * 10));
+
+        // cc vests 2 cliffs
+        vm.prank(EOA);
+        base.vest(EOA);
+
+        // assert amounts vested are correct
+        assertEq(kwenta.balanceOf(DAO), 5 * (TEST_AMOUNT / 8));
+        assertEq(kwenta.balanceOf(EOA), 3 * (TEST_AMOUNT / 8));
+    }
+
+    function testVestClawBackScenario_2() public {
+        // skip 5 cliffs
+        vm.warp(block.timestamp + (SIX_MONTHS * 5));
+
+        // cc vests 5 cliffs
+        vm.prank(EOA);
+        base.vest(EOA);
+
+        // skip 2 cliffs
+        vm.warp(block.timestamp + (SIX_MONTHS * 2));
+
+        // owner claws back 1 cliff
+        vm.prank(DAO);
+        base.clawBackUnvestedKwenta();
+
+        // skip > 8 cliffs worth of time
+        vm.warp(block.timestamp + (SIX_MONTHS * 10));
+
+        // cc vests 2 cliffs
+        vm.prank(EOA);
+        base.vest(EOA);
+
+        // assert amounts vested are correct
+        assertEq(kwenta.balanceOf(DAO), 1 * (TEST_AMOUNT / 8));
+        assertEq(kwenta.balanceOf(EOA), 7 * (TEST_AMOUNT / 8));
+    }
+
+    /**
+     * HARVEST/STAKE/VEST ESCROWED
+     */
+
+    function testGetStakedAmount() public {
+        assertEq(TEST_AMOUNT, base.getStakedAmount());
+    }
 
     function testHarvestRewards() public {}
 
     function testStakeEscrowed() public {}
 
     function testVestEscrowed() public {}
-
-    function testClawBackWhenAllCliffsPassed() public {}
 }
