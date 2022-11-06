@@ -78,12 +78,6 @@ contract VestingBase is Owned {
     /// @notice thrown when caller != beneficiary
     error NotBeneficiary();
 
-    /// @notice thrown when this contract lacks $KWENTA
-    error InsufficientVestingBaseKwentaBalance();
-
-    /// @notice thrown when cliff is invalid (i.e. not in range 1 - 8)
-    error InvalidCliff();
-
     /// @notice thrown when all cliffs are eligible to vest and clawback is called
     error AllCliffsEligible();
 
@@ -231,11 +225,7 @@ contract VestingBase is Owned {
         uint256 count; // @TODO golf
 
         if (cliffDatesPassed < countOfVestedCliffs) {
-            /// @dev if countOfVestedCliffs is greater than
-            /// cliffDatesPassed, cliffs were clawed back.
-            /// thus, difference between countOfVestedCliffs
-            /// and CLIFF_COUNT *must* be eligible due to logic
-            /// in clawBackUnvestedKwenta()
+            // @TODO above is incorrect (fix)
             unchecked {
                 count = CLIFF_COUNT - countOfVestedCliffs;
             }
