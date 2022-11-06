@@ -4,6 +4,7 @@ pragma solidity ^0.8.13;
 import "forge-std/Test.sol";
 import {VestingBase} from "../src/VestingBase.sol";
 import {VestingFactory} from "../src/VestingFactory.sol";
+import {RewardEscrow} from "@kwenta-token/RewardEscrow.sol";
 import {Kwenta} from "@kwenta-token/Kwenta.sol";
 
 address constant KWENTA = 0xDA0C33402Fc1e10d18c532F0Ed9c1A6c5C9e386C;
@@ -317,7 +318,6 @@ contract VestingTest is Test {
         // setup for this test
         mintKwentaTo(DAO, 1);
         increaseKwentaAllowanceFor(DAO, address(factory), TEST_AMOUNT);
-
         // generate base data (beneficiary, startDate, vesting amount)
         address[] memory a = new address[](1);
         a[0] = address(uint160(uint256(keccak256(abi.encodePacked(salt)))));
@@ -325,10 +325,8 @@ contract VestingTest is Test {
         b[0] = block.timestamp;
         uint256[] memory c = new uint256[](1);
         c[0] = 1; // small non-zero value
-
         // predict address it will be deployed to internally
         address predictedAddr = predictAddressForBase(salt, a[0], b[0], c[0]);
-
         // deploy base with same params
         vm.prank(DAO);
         factory.createVestingPackage({
@@ -337,10 +335,8 @@ contract VestingTest is Test {
             _vestingAmount: c,
             _salt: salt
         });
-
         // fetch actual deployed address
         address actualAddr = factory.getVestingBaseAddress(a[0]);
-
         // compare to what we expect
         assertEq(actualAddr, predictedAddr);
     }
@@ -474,7 +470,9 @@ contract VestingTest is Test {
 
         if (x < SIX_MONTHS) {
             // expect next call to revert
-            vm.expectRevert(bytes("StakingRewards: Cannot Unstake 0"));
+            vm.expectRevert(
+                abi.encodeWithSelector(VestingBase.NoEligibleCliffs.selector)
+            );
             vm.prank(EOA);
             base.vest(EOA);
         } else {
@@ -604,7 +602,9 @@ contract VestingTest is Test {
 
         // cc attempts to vest
         // expect next call to revert
-        vm.expectRevert(bytes("StakingRewards: Cannot Unstake 0"));
+        vm.expectRevert(
+            abi.encodeWithSelector(VestingBase.NoEligibleCliffs.selector)
+        );
         vm.prank(EOA);
         base.vest(EOA);
     }
@@ -652,7 +652,9 @@ contract VestingTest is Test {
         base.vest(EOA);
 
         // cc tries to vest 4 cliffs again
-        vm.expectRevert(bytes("StakingRewards: Cannot Unstake 0"));
+        vm.expectRevert(
+            abi.encodeWithSelector(VestingBase.NoEligibleCliffs.selector)
+        );
         vm.prank(EOA);
         base.vest(EOA);
     }
@@ -745,9 +747,114 @@ contract VestingTest is Test {
         assertEq(TEST_AMOUNT, base.getStakedAmount());
     }
 
-    function testHarvestRewards() public {}
+    function testHarvestRewards() public {
+        // skip 2 cliffs (1 year)
+        vm.warp(block.timestamp + (SIX_MONTHS * 2));
 
-    function testStakeEscrowed() public {}
+        // claim staking rewards and move them to escrow
+        uint256 preEscrowBal = kwenta.balanceOf(REWARD_ESCROW);
+        vm.prank(EOA);
+        base.harvestRewards();
+        uint256 postEscrowBal = kwenta.balanceOf(REWARD_ESCROW);
 
-    function testVestEscrowed() public {}
+        // expect increase (postEscrowBal > preEscrowBal)
+        assertGt(postEscrowBal, preEscrowBal);
+    }
+
+    function testStakeEscrowed() public {
+        // skip 2 cliffs (1 year)
+        vm.warp(block.timestamp + (SIX_MONTHS * 2));
+
+        // claim staking rewards and move them to escrow
+        vm.prank(EOA);
+        base.harvestRewards();
+
+        // stake rewards that were escrowed above
+        uint256 preStakedBal = base.getStakedAmount();
+        vm.prank(EOA);
+        base.stakeEscrowed();
+        uint256 postStakedBal = base.getStakedAmount();
+
+        // expect increase (postStakedBal > preStakedBal)
+        assertGt(postStakedBal, preStakedBal);
+    }
+
+    function testVestEscrowed() public {
+        // get vesting id
+        RewardEscrow escrow = RewardEscrow(REWARD_ESCROW);
+        uint256 id = escrow.nextEntryId();
+        uint256[] memory entryIDs = new uint256[](1);
+        entryIDs[0] = id;
+
+        // skip 2 cliffs (1 year)
+        vm.warp(block.timestamp + (SIX_MONTHS * 2));
+
+        // claim staking rewards and move them to escrow
+        vm.prank(EOA);
+        base.harvestRewards();
+
+        // vest rewards that were escrowed above
+        uint256 preEOABal = kwenta.balanceOf(EOA);
+        vm.prank(EOA);
+        base.vestEscrowed(entryIDs, EOA);
+        uint256 postEOABal = kwenta.balanceOf(EOA);
+
+        // expect increase (postEOABal > preEOABal)
+        assertGt(postEOABal, preEOABal);
+    }
+
+    function testCannotCallVestAfterStakeEscrowed() public {
+        // skip 2 cliffs (1 year)
+        vm.warp(block.timestamp + (SIX_MONTHS * 2));
+
+        // cc vests 2 cliffs
+        vm.prank(EOA);
+        base.vest(EOA);
+
+        // claim staking rewards and move them to escrow
+        vm.prank(EOA);
+        base.harvestRewards();
+
+        // stake rewards that were escrowed above
+        vm.prank(EOA);
+        base.stakeEscrowed();
+
+        // try to vest again
+        vm.expectRevert(
+            abi.encodeWithSelector(VestingBase.NoEligibleCliffs.selector)
+        );
+        vm.prank(EOA);
+        base.vest(EOA);
+    }
+
+    function testStakeEscrowedDoesNotImpactVest() public {
+        // skip 2 cliffs (1 year)
+        vm.warp(block.timestamp + (SIX_MONTHS * 2));
+
+        // claim staking rewards and move them to escrow
+        vm.prank(EOA);
+        base.harvestRewards();
+
+        // stake rewards that were escrowed above
+        vm.prank(EOA);
+        base.stakeEscrowed();
+
+        // cc vests 2 cliffs
+        vm.prank(EOA);
+        base.vest(EOA);
+
+        // skip 2 cliffs (1 year)
+        vm.warp(block.timestamp + (SIX_MONTHS * 2));
+
+        // cc vests 2 cliffs
+        vm.prank(EOA);
+        base.vest(EOA);
+
+        // EOA should only have 4 cliffs of token
+        assertEq(kwenta.balanceOf(EOA), 4 * (TEST_AMOUNT / 8));
+
+        // EOA should have more than remaining 4 cliffs of token staked
+        // due to staking the escrowed rewards
+        assertGt(base.getStakedAmount(), 4 * (TEST_AMOUNT / 8));
+    }
 }
