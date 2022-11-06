@@ -15,6 +15,7 @@ address constant EOA = 0xc625F59d51ecDff57FEFE535C80d318CA42A0Ec4;
 uint256 constant TEST_AMOUNT = 10_000 ether;
 uint256 constant SALT = 69;
 uint256 constant BLOCK = 2458364;
+uint256 constant SIX_MONTHS = 180 days;
 
 contract VestingTest is Test {
     string RPC_URL = vm.envString("OPTIMISM_GOERLI_RPC_URL");
@@ -26,9 +27,6 @@ contract VestingTest is Test {
     VestingFactory public factory;
     VestingBase public base;
     Kwenta public kwenta;
-
-    // helpful state for testing
-    uint256 kwentaBalanceOfSR;
 
     // events we test for
     event PackageCreated(
@@ -102,9 +100,6 @@ contract VestingTest is Test {
         // attach kwenta to correct address
         kwenta = Kwenta(KWENTA);
 
-        // establish amount of $KWENTA *already* staked at this block
-        kwentaBalanceOfSR = kwenta.balanceOf(STAKING_REWARDS);
-
         // mint kwenta to DAO
         mintKwentaTo(DAO, TEST_AMOUNT);
 
@@ -120,7 +115,7 @@ contract VestingTest is Test {
         // approve factory to spend kwenta
         increaseKwentaAllowanceFor(DAO, address(factory), TEST_AMOUNT);
 
-        // create base
+        // generate base data (beneficiary, startDate, vesting amount)
         address[] memory a = new address[](1);
         a[0] = EOA;
         uint256[] memory b = new uint256[](1);
@@ -128,6 +123,7 @@ contract VestingTest is Test {
         uint256[] memory c = new uint256[](1);
         c[0] = TEST_AMOUNT;
 
+        // deploy base
         vm.prank(DAO);
         factory.createVestingPackage({
             _beneficiary: a,
@@ -136,6 +132,7 @@ contract VestingTest is Test {
             _salt: SALT
         });
 
+        // set base internally
         base = VestingBase(factory.getVestingBaseAddress(EOA));
     }
 
@@ -300,6 +297,7 @@ contract VestingTest is Test {
             _salt: SALT
         });
 
+        // ensure addresses are correct
         address predictedAddr;
         address actualAddr;
         for (uint256 i = 0; i < 4; i++) {
@@ -315,37 +313,37 @@ contract VestingTest is Test {
      * in VestingFactory.sol and test the base it deploys matches
      * the address this test predicts
      */
-    function testCreateVestingPackages(uint256 salt) public {
-        // setup for this test
-        mintKwentaTo(DAO, 1);
-        increaseKwentaAllowanceFor(DAO, address(factory), TEST_AMOUNT);
+    // function testCreateVestingPackages(uint256 salt) public {
+    //     // setup for this test
+    //     mintKwentaTo(DAO, 1);
+    //     increaseKwentaAllowanceFor(DAO, address(factory), TEST_AMOUNT);
 
-        // generate base data (beneficiary, startDate, vesting amount)
-        address[] memory a = new address[](1);
-        a[0] = address(uint160(uint256(keccak256(abi.encodePacked(salt)))));
-        uint256[] memory b = new uint256[](1);
-        b[0] = block.timestamp;
-        uint256[] memory c = new uint256[](1);
-        c[0] = 1; // small non-zero value
+    //     // generate base data (beneficiary, startDate, vesting amount)
+    //     address[] memory a = new address[](1);
+    //     a[0] = address(uint160(uint256(keccak256(abi.encodePacked(salt)))));
+    //     uint256[] memory b = new uint256[](1);
+    //     b[0] = block.timestamp;
+    //     uint256[] memory c = new uint256[](1);
+    //     c[0] = 1; // small non-zero value
 
-        // predict address it will be deployed to internally
-        address predictedAddr = predictAddressForBase(salt, a[0], b[0], c[0]);
+    //     // predict address it will be deployed to internally
+    //     address predictedAddr = predictAddressForBase(salt, a[0], b[0], c[0]);
 
-        // deploy base with same params
-        vm.prank(DAO);
-        factory.createVestingPackage({
-            _beneficiary: a,
-            _startDate: b,
-            _vestingAmount: c,
-            _salt: salt
-        });
+    //     // deploy base with same params
+    //     vm.prank(DAO);
+    //     factory.createVestingPackage({
+    //         _beneficiary: a,
+    //         _startDate: b,
+    //         _vestingAmount: c,
+    //         _salt: salt
+    //     });
 
-        // fetch actual deployed address
-        address actualAddr = factory.getVestingBaseAddress(a[0]);
+    //     // fetch actual deployed address
+    //     address actualAddr = factory.getVestingBaseAddress(a[0]);
 
-        // compare to what we expect
-        assertEq(actualAddr, predictedAddr);
-    }
+    //     // compare to what we expect
+    //     assertEq(actualAddr, predictedAddr);
+    // }
 
     /*//////////////////////////////////////////////////////////////
                             BASE
@@ -355,10 +353,75 @@ contract VestingTest is Test {
         assertEq(base.owner(), DAO);
     }
 
-    function testKwentaStaked() public {
+    function testCliffAmount() public {
+        assertEq(TEST_AMOUNT / 8, base.cliffAmount());
+    }
+
+    function testBeneficiarySet() public {
+        assertEq(EOA, base.beneficiary());
+    }
+
+    function testGetStakedAmount() public {
+        assertEq(TEST_AMOUNT, base.getStakedAmount());
+    }
+
+    function testNoCliffsHavePassed() public {
+        assertEq(0, base.getNumberOfCliffDatesPassed());
+    }
+
+    function testCliffsHavePassed(uint32 x) public {
+        vm.warp(block.timestamp + uint256(x));
+        uint256 cliffsPassed = x / SIX_MONTHS > 8 ? 8 : x / SIX_MONTHS;
+        assertEq(cliffsPassed, base.getNumberOfCliffDatesPassed());
+    }
+
+    function testGetLastCliffPassedWhenNoneHave() public {
+        assertEq(block.timestamp, base.getLastVestingCliffDate());
+    }
+
+    function testGetLastCliffPassed(uint32 x) public {
+        uint256 startDate = block.timestamp;
+        vm.warp(startDate + uint256(x));
+        uint256 cliffsPassed = x / SIX_MONTHS > 8 ? 8 : x / SIX_MONTHS;
         assertEq(
-            kwenta.balanceOf(STAKING_REWARDS) - kwentaBalanceOfSR,
-            TEST_AMOUNT
+            startDate + (cliffsPassed * SIX_MONTHS),
+            base.getLastVestingCliffDate()
+        );
+    }
+
+    function testGetNonStakedEscrowAmount() public {
+        assertEq(base.getNonStakedEscrowAmount(), 0);
+    }
+
+    function testGetUnclaimedVestedAmount() public {
+        assertEq(base.getUnclaimedVestedAmount(), 0);
+    }
+
+    function testVest(uint32 x) public {
+        vm.warp(block.timestamp + uint256(x));
+
+        if (x < SIX_MONTHS) {
+            // @TODO test error
+        } else {
+            vm.prank(EOA);
+            base.vest(EOA);
+            assertEq(
+                kwenta.balanceOf(EOA),
+                base.getNumberOfCliffDatesPassed() * (TEST_AMOUNT / 8)
+            );
+        }
+    }
+
+    function testVestMultipleTimes() public {
+        for (uint256 i = 0; i < 8; i++) {
+            vm.warp(block.timestamp + SIX_MONTHS);
+            vm.prank(EOA);
+            base.vest(EOA);
+        }
+
+        assertEq(
+            kwenta.balanceOf(EOA),
+            base.getNumberOfCliffDatesPassed() * (TEST_AMOUNT / 8)
         );
     }
 }
