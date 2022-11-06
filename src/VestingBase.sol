@@ -84,6 +84,9 @@ contract VestingBase is Owned {
     /// @notice thrown when all cliffs are eligible to vest and clawback is called
     error AllCliffsEligible();
 
+    /// @notice thrown when beneficiary tries to vest when no cliffs are eligible
+    error NoEligibleCliffs();
+
     /// @notice thrown $KWENTA transfer fails
     error KwentaTransferFailed();
 
@@ -249,6 +252,9 @@ contract VestingBase is Owned {
                 getNumberOfCliffDatesPassed() -
                 m_countOfBeneficiaryVestedCliffs;
         }
+
+        // ensure cliffs are available to vest
+        if (eligibleCliffs == 0) revert NoEligibleCliffs();
 
         // update internal accounting of beneficiary vested cliffs
         countOfBeneficiaryVestedCliffs =
