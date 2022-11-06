@@ -61,20 +61,6 @@ contract VestingBase is Owned {
     uint256 public countOfOwnerVestedCliffs;
 
     /*//////////////////////////////////////////////////////////////
-                                EVENTS
-    //////////////////////////////////////////////////////////////*/
-
-    /// @notice emitted when cliff has been vested
-    /// @param beneficiary: cc who called function to vest
-    /// @param amountClaimed: amount vested and sent to this contract
-    /// @param cliffClaimed: cliff claimed (i.e. 1 - 8)
-    event CliffVested(
-        address indexed beneficiary,
-        uint256 amountClaimed,
-        uint256 cliffClaimed
-    );
-
-    /*//////////////////////////////////////////////////////////////
                                 ERRORS
     //////////////////////////////////////////////////////////////*/
 
