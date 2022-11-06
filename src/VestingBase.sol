@@ -54,8 +54,11 @@ contract VestingBase is Owned {
     /// @dev can be changed
     address public beneficiary;
 
-    /// @notice number of cliffs which have been vested
-    uint256 public countOfVestedCliffs;
+    /// @notice number of cliffs which have been vested by the beneficiary
+    uint256 public countOfBeneficiaryVestedCliffs;
+
+    /// @notice number of cliffs which have been vested by the owner (DAO)
+    uint256 public countOfOwnerVestedCliffs;
 
     /*//////////////////////////////////////////////////////////////
                                 EVENTS
@@ -83,6 +86,9 @@ contract VestingBase is Owned {
 
     /// @notice thrown $KWENTA transfer fails
     error KwentaTransferFailed();
+
+    /// @notice prevent owner from calling clawBackUnvestedKwenta() more than once
+    error CanOnlyClawBackOnce();
 
     /*//////////////////////////////////////////////////////////////
                              BENEFICIARY AUTH
@@ -153,7 +159,12 @@ contract VestingBase is Owned {
     /// @return total amount of $KWENTA which can be unstaked and vested
     function getUnclaimedVestedAmount() external view returns (uint256) {
         return
-            (getNumberOfCliffDatesPassed() - countOfVestedCliffs) * cliffAmount;
+            countOfOwnerVestedCliffs == 0
+                ? (getNumberOfCliffDatesPassed() -
+                    countOfBeneficiaryVestedCliffs) * cliffAmount
+                : (CLIFF_COUNT -
+                    countOfOwnerVestedCliffs -
+                    countOfBeneficiaryVestedCliffs) * cliffAmount;
     }
 
     /// @return unstaked amount in escrow
@@ -168,7 +179,7 @@ contract VestingBase is Owned {
     function getNumberOfCliffDatesPassed() public view returns (uint256) {
         // six month periods passed since startDate
         uint256 count = (block.timestamp - startDate) / SIX_MONTHS;
-        return count > 8 ? 8 : count;
+        return count > CLIFF_COUNT ? CLIFF_COUNT : count;
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -218,29 +229,27 @@ contract VestingBase is Owned {
     /// @notice unstakes ALL available $KWENTA
     /// @param _address: address vested $KWENTA is sent to
     function vest(address _address) external payable onlyBeneficiary {
-        // based on time, how many cliffs dates would be eligible
-        uint256 cliffDatesPassed = getNumberOfCliffDatesPassed();
+        uint256 eligibleCliffs;
 
-        // count of cliffs to vest
-        uint256 count; // @TODO golf
-
-        if (cliffDatesPassed < countOfVestedCliffs) {
-            // @TODO above is incorrect (fix)
-            unchecked {
-                count = CLIFF_COUNT - countOfVestedCliffs;
-            }
+        // @TODO docs
+        if (countOfOwnerVestedCliffs != 0) {
+            eligibleCliffs =
+                CLIFF_COUNT -
+                countOfOwnerVestedCliffs -
+                countOfBeneficiaryVestedCliffs;
         } else {
-            // establish how many clffs are eligible to vest now
-            unchecked {
-                count = cliffDatesPassed - countOfVestedCliffs;
-            }
+            eligibleCliffs =
+                getNumberOfCliffDatesPassed() -
+                countOfBeneficiaryVestedCliffs;
         }
 
-        // update internal count of vested cliffs
-        countOfVestedCliffs = countOfVestedCliffs + count;
+        // update internal accounting of beneficiary vested cliffs
+        countOfBeneficiaryVestedCliffs =
+            countOfBeneficiaryVestedCliffs +
+            eligibleCliffs;
 
         // vest cliff(s) (i.e. unstake it and send to this address)
-        STAKING_REWARDS.unstake(cliffAmount * count);
+        STAKING_REWARDS.unstake(eligibleCliffs * cliffAmount);
 
         // send vested $KWENTA to _address
         bool success = KWENTA.transfer(
@@ -276,22 +285,23 @@ contract VestingBase is Owned {
     /// @dev can only be called by AdminDAO (i.e. owner)
     /// @dev does NOT include unclaimed KWENTA which is eligible for vesting
     function clawBackUnvestedKwenta() external payable onlyOwner {
-        // based on time, how many cliffs dates would be eligible
+        // ensure only called once
+        if (countOfOwnerVestedCliffs != 0) revert CanOnlyClawBackOnce();
+
+        // based on time, how many cliffs dates would be eligible for cc
         uint256 cliffDatesPassed = getNumberOfCliffDatesPassed();
 
         // cannot clawback if all cliffs are eligible to vest
         if (cliffDatesPassed == CLIFF_COUNT) revert AllCliffsEligible();
 
         // count of cliffs which are not eligible for cc to vest and can be clawed back
-        // @TODO golf
-        uint256 count = CLIFF_COUNT - cliffDatesPassed;
+        uint ineligibleCount = CLIFF_COUNT - cliffDatesPassed;
 
-        // update internal count of vested cliffs
-        // @TODO golf
-        countOfVestedCliffs = countOfVestedCliffs + count;
+         // update internal accounting of owner vested cliffs
+        countOfOwnerVestedCliffs = ineligibleCount;
 
         // vest cliff(s) (i.e. unstake it and send to this address)
-        STAKING_REWARDS.unstake(count * cliffAmount);
+        STAKING_REWARDS.unstake(ineligibleCount * cliffAmount);
 
         // send vested $KWENTA to _address
         bool success = KWENTA.transfer(owner, KWENTA.balanceOf(address(this)));
