@@ -229,7 +229,10 @@ contract VestingBase is Owned {
     /// @notice unstakes ALL available $KWENTA
     /// @param _address: address vested $KWENTA is sent to
     function vest(address _address) external payable onlyBeneficiary {
+        // load storage variable into memory
         uint256 m_countOfBeneficiaryVestedCliffs = countOfBeneficiaryVestedCliffs;
+
+        // records cliffs user can vest
         uint256 eligibleCliffs;
 
         /// @dev if owner has clawed back cliffs then those will
