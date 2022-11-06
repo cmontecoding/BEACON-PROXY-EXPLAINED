@@ -441,11 +441,11 @@ contract VestingTest is Test {
 
     function testClawBackAndVest() public {}
 
-    function testVestAndClawback() public {}
+    function testVestAndClawBack() public {}
 
-    function testTryToVestAfterClawback() public {}
+    function testTryToVestAfterClawBack() public {}
 
-    function testTryToClawbackAfterTest() public {}
+    function testTryToClawBackAfterTest() public {}
 
     function testHarvestRewards() public {}
 
@@ -453,5 +453,5 @@ contract VestingTest is Test {
 
     function testVestEscrowed() public {}
 
-    function testClawbackWhenAllCliffsPassed() public {}
+    function testClawBackWhenAllCliffsPassed() public {}
 }
