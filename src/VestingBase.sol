@@ -87,6 +87,9 @@ contract VestingBase is Owned {
     /// @notice thrown when all cliffs are eligible to vest and clawback is called
     error AllCliffsEligible();
 
+    /// @notice thrown $KWENTA transfer fails
+    error KwentaTransferFailed();
+
     /*//////////////////////////////////////////////////////////////
                              BENEFICIARY AUTH
     //////////////////////////////////////////////////////////////*/
@@ -207,7 +210,15 @@ contract VestingBase is Owned {
         REWARD_ESCROW.vest(_entryIDs);
 
         // send vested $KWENTA to _address
-        KWENTA.transfer(_address, KWENTA.balanceOf(address(this)));
+        bool success = KWENTA.transfer(
+            _address,
+            KWENTA.balanceOf(address(this))
+        );
+
+        // ensure transfer succeeded
+        if (!success) {
+            revert KwentaTransferFailed();
+        }
     }
 
     /// @notice unstakes ALL available $KWENTA
@@ -242,7 +253,15 @@ contract VestingBase is Owned {
         STAKING_REWARDS.unstake(cliffAmount * count);
 
         // send vested $KWENTA to _address
-        KWENTA.transfer(_address, KWENTA.balanceOf(address(this)));
+        bool success = KWENTA.transfer(
+            _address,
+            KWENTA.balanceOf(address(this))
+        );
+
+        // ensure transfer succeeded
+        if (!success) {
+            revert KwentaTransferFailed();
+        }
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -285,6 +304,11 @@ contract VestingBase is Owned {
         STAKING_REWARDS.unstake(count * cliffAmount);
 
         // send vested $KWENTA to _address
-        KWENTA.transfer(owner, KWENTA.balanceOf(address(this)));
+        bool success = KWENTA.transfer(owner, KWENTA.balanceOf(address(this)));
+
+        // ensure transfer succeeded
+        if (!success) {
+            revert KwentaTransferFailed();
+        }
     }
 }

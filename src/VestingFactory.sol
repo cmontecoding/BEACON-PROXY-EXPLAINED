@@ -59,7 +59,7 @@ contract VestingFactory is Owned {
         address beneficiary
     );
 
-    /// @notice thrown when owner attempts to tranfer $KWENTA and it fails
+    /// @notice thrown when owner attempts to transfer $KWENTA and it fails
     error KwentaTransferFailed();
 
     /// @notice thrown when param lengths do not match
