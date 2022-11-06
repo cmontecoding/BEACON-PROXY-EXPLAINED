@@ -57,7 +57,7 @@ contract VestingBase is Owned {
     /// @notice number of cliffs which have been vested by the beneficiary
     uint256 public countOfBeneficiaryVestedCliffs;
 
-    /// @notice number of cliffs which have been vested by the owner (DAO)
+    /// @notice number of cliffs which have been vested by the owner (adminDAO)
     uint256 public countOfOwnerVestedCliffs;
 
     /*//////////////////////////////////////////////////////////////
@@ -229,23 +229,27 @@ contract VestingBase is Owned {
     /// @notice unstakes ALL available $KWENTA
     /// @param _address: address vested $KWENTA is sent to
     function vest(address _address) external payable onlyBeneficiary {
+        uint256 m_countOfBeneficiaryVestedCliffs = countOfBeneficiaryVestedCliffs;
         uint256 eligibleCliffs;
 
-        // @TODO docs
+        /// @dev if owner has clawed back cliffs then those will
+        /// never be eligible for cc to claim, thus we do
+        /// not calculate eligibleCliffs based on
+        /// getNumberOfCliffDatesPassed()
         if (countOfOwnerVestedCliffs != 0) {
             eligibleCliffs =
                 CLIFF_COUNT -
                 countOfOwnerVestedCliffs -
-                countOfBeneficiaryVestedCliffs;
+                m_countOfBeneficiaryVestedCliffs;
         } else {
             eligibleCliffs =
                 getNumberOfCliffDatesPassed() -
-                countOfBeneficiaryVestedCliffs;
+                m_countOfBeneficiaryVestedCliffs;
         }
 
         // update internal accounting of beneficiary vested cliffs
         countOfBeneficiaryVestedCliffs =
-            countOfBeneficiaryVestedCliffs +
+            m_countOfBeneficiaryVestedCliffs +
             eligibleCliffs;
 
         // vest cliff(s) (i.e. unstake it and send to this address)
@@ -295,9 +299,9 @@ contract VestingBase is Owned {
         if (cliffDatesPassed == CLIFF_COUNT) revert AllCliffsEligible();
 
         // count of cliffs which are not eligible for cc to vest and can be clawed back
-        uint ineligibleCount = CLIFF_COUNT - cliffDatesPassed;
+        uint256 ineligibleCount = CLIFF_COUNT - cliffDatesPassed;
 
-         // update internal accounting of owner vested cliffs
+        // update internal accounting of owner vested cliffs
         countOfOwnerVestedCliffs = ineligibleCount;
 
         // vest cliff(s) (i.e. unstake it and send to this address)
