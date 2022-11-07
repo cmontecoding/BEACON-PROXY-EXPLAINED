@@ -192,12 +192,7 @@ contract VestingFactory is Owned {
         address vbAddress = address(uint160(uint256(hash)));
 
         // transfer $KWENTA to new contract
-        bool success = KWENTA.transferFrom(owner, vbAddress, _vestingAmount);
-
-        // ensure owner has enough $KWENTA and transfer succeeded
-        if (!success) {
-            revert KwentaTransferFailed();
-        }
+        KWENTA.transferFrom(owner, vbAddress, _vestingAmount);
 
         // This syntax is a newer way to invoke create2 without assembly, you just need to pass salt
         // https://docs.soliditylang.org/en/latest/control-structures.html#salted-contract-creations-create2
