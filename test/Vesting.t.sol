@@ -5,6 +5,7 @@ import "forge-std/Test.sol";
 import {VestingBase} from "../src/VestingBase.sol";
 import {VestingFactory} from "../src/VestingFactory.sol";
 import {RewardEscrow} from "@kwenta-token/RewardEscrow.sol";
+import {IStakingRewards} from "@kwenta-token/interfaces/IStakingRewards.sol";
 import {Kwenta} from "@kwenta-token/Kwenta.sol";
 
 address constant KWENTA = 0xDA0C33402Fc1e10d18c532F0Ed9c1A6c5C9e386C;
@@ -743,7 +744,10 @@ contract VestingTest is Test {
      */
 
     function testGetStakedAmount() public {
-        assertEq(TEST_AMOUNT, base.getStakedAmount());
+        assertEq(
+            TEST_AMOUNT,
+            IStakingRewards(STAKING_REWARDS).balanceOf(address(base))
+        );
     }
 
     function testHarvestRewards() public {
@@ -769,10 +773,14 @@ contract VestingTest is Test {
         base.harvestRewards();
 
         // stake rewards that were escrowed above
-        uint256 preStakedBal = base.getStakedAmount();
+        uint256 preStakedBal = IStakingRewards(STAKING_REWARDS).balanceOf(
+            address(base)
+        );
         vm.prank(EOA);
         base.stakeEscrowed();
-        uint256 postStakedBal = base.getStakedAmount();
+        uint256 postStakedBal = IStakingRewards(STAKING_REWARDS).balanceOf(
+            address(base)
+        );
 
         // expect increase (postStakedBal > preStakedBal)
         assertGt(postStakedBal, preStakedBal);
@@ -854,6 +862,9 @@ contract VestingTest is Test {
 
         // EOA should have more than remaining 4 cliffs of token staked
         // due to staking the escrowed rewards
-        assertGt(base.getStakedAmount(), 4 * (TEST_AMOUNT / 8));
+        assertGt(
+            IStakingRewards(STAKING_REWARDS).balanceOf(address(base)),
+            4 * (TEST_AMOUNT / 8)
+        );
     }
 }
