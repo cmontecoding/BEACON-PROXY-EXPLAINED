@@ -105,7 +105,6 @@ contract VestingTest is Test {
         mintKwentaTo(DAO, TEST_AMOUNT);
 
         // deploy factory
-        /// @notice this addres is the owner
         factory = new VestingFactory({
             _kwenta: KWENTA,
             _adminDAO: DAO,
