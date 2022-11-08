@@ -15,7 +15,6 @@ address constant SUPPLY_SCHEDULE = 0x671423b2e8a99882FD14BbD07e90Ae8B64A0E63A;
 address constant DAO = 0x82d2242257115351899894eF384f779b5ba8c695;
 address constant EOA = 0xc625F59d51ecDff57FEFE535C80d318CA42A0Ec4;
 uint256 constant TEST_AMOUNT = 10_000 ether;
-uint256 constant SALT = 69;
 uint256 constant BLOCK = 2458364;
 uint256 constant SIX_MONTHS = 180 days;
 
@@ -79,7 +78,7 @@ contract VestingTest is Test {
             abi.encodePacked(
                 bytes1(0xff), // 0
                 address(factory), // address of factory contract
-                salt, // a random salt
+                salt + 1, // salt
                 keccak256(baseBytes) // bytecode of contract to be deployed
             )
         );
@@ -129,12 +128,11 @@ contract VestingTest is Test {
         factory.createVestingPackage({
             _beneficiary: a,
             _startDate: b,
-            _vestingAmount: c,
-            _salt: SALT
+            _vestingAmount: c
         });
 
         // set base internally
-        base = VestingBase(factory.getVestingBaseAddress(EOA));
+        base = VestingBase(factory.getVestingBaseAddresses(EOA)[0]);
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -152,7 +150,7 @@ contract VestingTest is Test {
 
         // generate base data (beneficiary, startDate, vesting amount)
         address[] memory a = new address[](1);
-        a[0] = address(uint160(uint256(keccak256(abi.encodePacked(SALT)))));
+        a[0] = DAO;
         uint256[] memory b = new uint256[](1);
         b[0] = block.timestamp;
         uint256[] memory c = new uint256[](1);
@@ -162,7 +160,7 @@ contract VestingTest is Test {
         vm.expectEmit(true, true, false, false);
         // The event we expect
         emit PackageCreated(
-            predictAddressForBase(SALT, a[0], b[0], c[0]),
+            predictAddressForBase(factory.nonce(), a[0], b[0], c[0]),
             a[0]
         );
 
@@ -171,19 +169,20 @@ contract VestingTest is Test {
         factory.createVestingPackage({
             _beneficiary: a,
             _startDate: b,
-            _vestingAmount: c,
-            _salt: SALT
+            _vestingAmount: c
         });
     }
 
-    function testCannotCreateTwoPackagesForSameAddress() public {
+    function testCanCreateTwoPackagesForSameAddress() public {
         // setup for this test
-        mintKwentaTo(DAO, 1);
+        mintKwentaTo(DAO, 2);
         increaseKwentaAllowanceFor(DAO, address(factory), TEST_AMOUNT);
 
         // generate base data (beneficiary, startDate, vesting amount)
         address[] memory a = new address[](1);
-        a[0] = address(uint160(uint256(keccak256(abi.encodePacked(SALT)))));
+        a[0] = address(
+            uint160(uint256(keccak256(abi.encodePacked(TEST_AMOUNT / 1)))) // random data
+        );
         uint256[] memory b = new uint256[](1);
         b[0] = block.timestamp;
         uint256[] memory c = new uint256[](1);
@@ -194,27 +193,28 @@ contract VestingTest is Test {
         factory.createVestingPackage({
             _beneficiary: a,
             _startDate: b,
-            _vestingAmount: c,
-            _salt: SALT
+            _vestingAmount: c
         });
 
-        // expect next call to revert
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                VestingFactory.PackageAlreadyCreated.selector,
-                factory.getVestingBaseAddress(a[0]),
-                a[0]
-            )
-        );
-
-        // attempt to deploy another base w/ same benficiary
+        // deploy another base w/ same params
         vm.prank(DAO);
         factory.createVestingPackage({
             _beneficiary: a,
             _startDate: b,
-            _vestingAmount: c,
-            _salt: SALT
+            _vestingAmount: c
         });
+
+        address[] memory bases = factory.getVestingBaseAddresses(a[0]);
+        assert(bases.length == 2);
+        assert(bases[0] != bases[1]);
+        assertEq(
+            predictAddressForBase(factory.nonce() - 2, a[0], b[0], c[0]),
+            bases[0]
+        );
+        assertEq(
+            predictAddressForBase(factory.nonce() - 1, a[0], b[0], c[0]),
+            bases[1]
+        );
     }
 
     function testCannotPassEmptyParams() public {
@@ -237,8 +237,7 @@ contract VestingTest is Test {
         factory.createVestingPackage({
             _beneficiary: a,
             _startDate: b,
-            _vestingAmount: c,
-            _salt: SALT
+            _vestingAmount: c
         });
     }
 
@@ -262,8 +261,7 @@ contract VestingTest is Test {
         factory.createVestingPackage({
             _beneficiary: a,
             _startDate: b,
-            _vestingAmount: c,
-            _salt: SALT
+            _vestingAmount: c
         });
     }
 
@@ -274,10 +272,18 @@ contract VestingTest is Test {
 
         // generate base data (beneficiary, startDate, vesting amount)
         address[] memory a = new address[](4);
-        a[0] = address(uint160(uint256(keccak256(abi.encodePacked(SALT + 1)))));
-        a[1] = address(uint160(uint256(keccak256(abi.encodePacked(SALT + 2)))));
-        a[2] = address(uint160(uint256(keccak256(abi.encodePacked(SALT + 3)))));
-        a[3] = address(uint160(uint256(keccak256(abi.encodePacked(SALT + 4)))));
+        a[0] = address(
+            uint160(uint256(keccak256(abi.encodePacked(TEST_AMOUNT + 1))))
+        );
+        a[1] = address(
+            uint160(uint256(keccak256(abi.encodePacked(TEST_AMOUNT + 2))))
+        );
+        a[2] = address(
+            uint160(uint256(keccak256(abi.encodePacked(TEST_AMOUNT + 3))))
+        );
+        a[3] = address(
+            uint160(uint256(keccak256(abi.encodePacked(TEST_AMOUNT + 4))))
+        );
         uint256[] memory b = new uint256[](4);
         b[0] = block.timestamp + 1;
         b[1] = block.timestamp + 2;
@@ -294,16 +300,20 @@ contract VestingTest is Test {
         factory.createVestingPackage({
             _beneficiary: a,
             _startDate: b,
-            _vestingAmount: c,
-            _salt: SALT
+            _vestingAmount: c
         });
 
         // ensure addresses are correct
         address predictedAddr;
         address actualAddr;
         for (uint256 i = 0; i < 4; i++) {
-            predictedAddr = predictAddressForBase(SALT, a[i], b[i], c[i]);
-            actualAddr = factory.getVestingBaseAddress(a[i]);
+            predictedAddr = predictAddressForBase(
+                factory.nonce() - (1 + i),
+                a[i],
+                b[i],
+                c[i]
+            );
+            actualAddr = factory.getVestingBaseAddresses(a[i])[0];
             assertEq(predictedAddr, actualAddr);
         }
     }
@@ -314,29 +324,28 @@ contract VestingTest is Test {
      * in VestingFactory.sol and test the base it deploys matches
      * the address this test predicts
      */
-    function testCreateVestingPackages(uint256 salt) public {
+    function testCreateVestingPackages(uint64 random) public {
         // setup for this test
         mintKwentaTo(DAO, 1);
         increaseKwentaAllowanceFor(DAO, address(factory), TEST_AMOUNT);
         // generate base data (beneficiary, startDate, vesting amount)
         address[] memory a = new address[](1);
-        a[0] = address(uint160(uint256(keccak256(abi.encodePacked(salt)))));
+        a[0] = address(uint160(uint256(keccak256(abi.encodePacked(uint256(random))))));
         uint256[] memory b = new uint256[](1);
         b[0] = block.timestamp;
         uint256[] memory c = new uint256[](1);
         c[0] = 1; // small non-zero value
         // predict address it will be deployed to internally
-        address predictedAddr = predictAddressForBase(salt, a[0], b[0], c[0]);
+        address predictedAddr = predictAddressForBase(factory.nonce(), a[0], b[0], c[0]);
         // deploy base with same params
         vm.prank(DAO);
         factory.createVestingPackage({
             _beneficiary: a,
             _startDate: b,
-            _vestingAmount: c,
-            _salt: salt
+            _vestingAmount: c
         });
         // fetch actual deployed address
-        address actualAddr = factory.getVestingBaseAddress(a[0]);
+        address actualAddr = factory.getVestingBaseAddresses(a[0])[0];
         // compare to what we expect
         assertEq(actualAddr, predictedAddr);
     }
