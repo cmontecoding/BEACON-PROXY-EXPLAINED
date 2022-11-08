@@ -330,13 +330,20 @@ contract VestingTest is Test {
         increaseKwentaAllowanceFor(DAO, address(factory), TEST_AMOUNT);
         // generate base data (beneficiary, startDate, vesting amount)
         address[] memory a = new address[](1);
-        a[0] = address(uint160(uint256(keccak256(abi.encodePacked(uint256(random))))));
+        a[0] = address(
+            uint160(uint256(keccak256(abi.encodePacked(uint256(random)))))
+        );
         uint256[] memory b = new uint256[](1);
         b[0] = block.timestamp;
         uint256[] memory c = new uint256[](1);
         c[0] = 1; // small non-zero value
         // predict address it will be deployed to internally
-        address predictedAddr = predictAddressForBase(factory.nonce(), a[0], b[0], c[0]);
+        address predictedAddr = predictAddressForBase(
+            factory.nonce(),
+            a[0],
+            b[0],
+            c[0]
+        );
         // deploy base with same params
         vm.prank(DAO);
         factory.createVestingPackage({
@@ -455,8 +462,11 @@ contract VestingTest is Test {
         assertEq(base.getNonStakedEscrowAmount(), 0);
     }
 
-    function testGetUnclaimedVestedAmount() public {
-        assertEq(base.getUnclaimedVestedAmount(), 0);
+    function testGetNumberAndValueOfEligibleCliffs() public {
+        (uint256 count, uint256 amount) = base
+            .getNumberAndValueOfEligibleCliffs();
+        assertEq(count, 0);
+        assertEq(amount, 0);
     }
 
     /**
