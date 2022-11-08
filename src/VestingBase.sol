@@ -141,17 +141,6 @@ contract VestingBase is Owned {
         return startDate + (getNumberOfCliffDatesPassed() * SIX_MONTHS);
     }
 
-    /// @return total amount of $KWENTA which can be unstaked and vested
-    function getUnclaimedVestedAmount() external view returns (uint256) {
-        return
-            countOfClawedBackCliffs == 0
-                ? (getNumberOfCliffDatesPassed() -
-                    countOfBeneficiaryVestedCliffs) * cliffAmount
-                : (CLIFF_COUNT -
-                    countOfClawedBackCliffs -
-                    countOfBeneficiaryVestedCliffs) * cliffAmount;
-    }
-
     /// @return unstaked amount in escrow
     function getNonStakedEscrowAmount() public view returns (uint256) {
         return
