@@ -28,8 +28,11 @@ contract VestingFactory is Owned {
                                 STATE
     //////////////////////////////////////////////////////////////*/
 
+    /// @notice count of base contracts factory has deployed
+    uint256 public nonce;
+
     /// @notice addresses of EOA mapped to vesting contracts
-    mapping(address => address) private ccVestingAddresses;
+    mapping(address => address[]) private ccVestingAddresses;
 
     /*//////////////////////////////////////////////////////////////
                                 EVENTS
@@ -49,15 +52,6 @@ contract VestingFactory is Owned {
 
     /// @notice array of packages must be non-empty
     error NoPackagesSpecified();
-
-    /// @notice thrown when this contract has already
-    /// created vesting package for given address
-    /// @param vestingBaseAddress: address of VestingBase contract
-    /// @param beneficiary: CC address
-    error PackageAlreadyCreated(
-        address vestingBaseAddress,
-        address beneficiary
-    );
 
     /// @notice thrown when owner attempts to transfer $KWENTA and it fails
     error KwentaTransferFailed();
@@ -89,11 +83,11 @@ contract VestingFactory is Owned {
                             VIEWS
     //////////////////////////////////////////////////////////////*/
 
-    /// @return cc's vesting contract address
-    function getVestingBaseAddress(address _address)
+    /// @return cc's vesting contract addresses
+    function getVestingBaseAddresses(address _address)
         external
         view
-        returns (address)
+        returns (address[] memory)
     {
         return ccVestingAddresses[_address];
     }
@@ -107,12 +101,10 @@ contract VestingFactory is Owned {
     /// @param _beneficiary: defines vesting package(s) beneficiary
     /// @param _startDate: defines vesting package(s) startDate
     /// @param _vestingAmount: defines vesting package(s) vestingAmount
-    /// @param _salt: random data used as an additional input to a one-way function (deploy)
     function createVestingPackage(
         address[] calldata _beneficiary,
         uint256[] calldata _startDate,
-        uint256[] calldata _vestingAmount,
-        uint256 _salt
+        uint256[] calldata _vestingAmount
     ) external payable onlyOwner {
         // number of cc vesting packages
         uint256 length = _beneficiary.length;
@@ -131,24 +123,10 @@ contract VestingFactory is Owned {
                 --length;
             }
 
-            // ensure beneficiary is unique, else would overwrite package
-            /// @dev design decision since contracts will be interacted with
-            /// mostly via etherscan and we do not want to rely on events/
-            /// subgraphs for keeping track of VestingBase addresses
-            if (ccVestingAddresses[_beneficiary[length]] != address(0)) {
-                revert PackageAlreadyCreated({
-                    vestingBaseAddress: ccVestingAddresses[
-                        _beneficiary[length]
-                    ],
-                    beneficiary: _beneficiary[length]
-                });
-            }
-
             _createVestingPackage(
                 _beneficiary[length],
                 _startDate[length],
-                _vestingAmount[length],
-                _salt
+                _vestingAmount[length]
             );
         } while (length != 0);
     }
@@ -157,13 +135,17 @@ contract VestingFactory is Owned {
     /// @param _beneficiary: defines vesting package beneficiary
     /// @param _startDate: defines vesting package startDate
     /// @param _vestingAmount: defines vesting package vestingAmount
-    /// @param _salt: random data used as an additional input to a one-way function (deploy)
     function _createVestingPackage(
         address _beneficiary,
         uint256 _startDate,
-        uint256 _vestingAmount,
-        uint256 _salt
+        uint256 _vestingAmount
     ) internal {
+        // increment nonce
+        ++nonce;
+
+        // store in memory
+        uint256 m_nonce = nonce;
+
         // bytecode of contract to be deployed
         bytes memory base = abi.encodePacked(
             type(VestingBase).creationCode,
@@ -183,7 +165,7 @@ contract VestingFactory is Owned {
             abi.encodePacked(
                 bytes1(0xff), // 0
                 address(this), // address of factory contract
-                _salt, // a random salt
+                m_nonce, // salt
                 keccak256(base) // bytecode of contract to be deployed
             )
         );
@@ -196,7 +178,7 @@ contract VestingFactory is Owned {
 
         // This syntax is a newer way to invoke create2 without assembly, you just need to pass salt
         // https://docs.soliditylang.org/en/latest/control-structures.html#salted-contract-creations-create2
-        VestingBase vb = new VestingBase{salt: bytes32(_salt)}({
+        VestingBase vb = new VestingBase{salt: bytes32(m_nonce)}({
             _stakingRewards: address(STAKING_REWARDS),
             _rewardEscrow: address(REWARD_ESCROW),
             _kwenta: address(KWENTA),
@@ -210,7 +192,9 @@ contract VestingFactory is Owned {
         assert(address(vb) == vbAddress);
 
         // map beneficiary to VestingBase contract address
-        ccVestingAddresses[_beneficiary] = vbAddress;
+        address[] storage old = ccVestingAddresses[_beneficiary];
+        old.push(vbAddress);
+        ccVestingAddresses[_beneficiary] = old;
 
         // emit event
         emit PackageCreated(vbAddress, _beneficiary);
