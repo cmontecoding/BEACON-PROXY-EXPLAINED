@@ -87,4 +87,5 @@ test/Vesting.t.sol ^0.8.13
 tbd
 
 #### Optimism Goerli
-tbd
+factory 
+> 0xb3E58002aAf9d21a39a19DB784f10c30c9e5bE76
