@@ -192,9 +192,7 @@ contract VestingFactory is Owned {
         assert(address(vb) == vbAddress);
 
         // map beneficiary to VestingBase contract address
-        address[] storage old = ccVestingAddresses[_beneficiary];
-        old.push(vbAddress);
-        ccVestingAddresses[_beneficiary] = old;
+        ccVestingAddresses[_beneficiary].push(vbAddress);
 
         // emit event
         emit PackageCreated(vbAddress, _beneficiary);
