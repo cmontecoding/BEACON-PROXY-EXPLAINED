@@ -13,12 +13,12 @@ contract MainnetDeploy is Script {
     VestingFactory factory;
 
     // constructor arguments
-    address constant KWENTA = address(0); // @TODO
-    address constant STAKING_REWARDS = address(0); // @TODO
-    address constant REWARD_ESCROW = address(0); // @TODO
+    address constant KWENTA = 0x920Cf626a271321C151D027030D5d08aF699456b;
+    address constant STAKING_REWARDS = 0x6e56A5D49F775BA08041e28030bc7826b13489e0;
+    address constant REWARD_ESCROW = 0x1066A8eB3d90Af0Ad3F89839b974658577e75BE2;
 
-    /// @dev TREASURY address on Optimism Goerli
-    address constant ADMIN_DAO = address(0); // @TODO
+    /// @dev TREASURY address on Optimism
+    address constant ADMIN_DAO = 0xF510a2Ff7e9DD7e18629137adA4eb56B9c13E885;
 
     function run() public {
         uint256 deployerPrivateKey = vm.envUint("PRIVATE_KEY");
