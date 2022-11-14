@@ -85,7 +85,7 @@ test/Vesting.t.sol ^0.8.13
 
 #### Optimism
 VestingFactory
-> tbd
+> 0x7D840210cB8FB67Ba6394C675dde3408BE3aeCff
 
 #### Optimism Goerli
 VestingFactory 
