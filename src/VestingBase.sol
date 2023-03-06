@@ -22,7 +22,7 @@ contract VestingBase is Owned {
     uint256 private constant SIX_MONTHS = 180 days;
 
     /// @notice total amount of cliffs
-    uint256 private constant CLIFF_COUNT = 8;
+    uint256 private constant CLIFF_COUNT = 5;
 
     // CONTRACTS //////////////////////////////////////////
 
