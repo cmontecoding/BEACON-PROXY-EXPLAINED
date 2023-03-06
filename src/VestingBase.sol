@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.13;
+pragma solidity ^0.8.18;
 
 import "@solmate/tokens/ERC20.sol";
 import "@solmate/auth/Owned.sol";
@@ -22,7 +22,7 @@ contract VestingBase is Owned {
     uint256 private constant SIX_MONTHS = 180 days;
 
     /// @notice total amount of cliffs
-    uint256 private constant CLIFF_COUNT = 5;
+    uint256 public constant CLIFF_COUNT = 5;
 
     // CONTRACTS //////////////////////////////////////////
 
@@ -123,8 +123,7 @@ contract VestingBase is Owned {
         beneficiary = _beneficiary;
         startDate = _startDate;
         vestingAmount = _vestingAmount;
-        // vestingAmount / 8
-        cliffAmount = vestingAmount >> 3;
+        cliffAmount = vestingAmount / CLIFF_COUNT;
 
         // approve and stake $KWENTA
         KWENTA.approve(address(STAKING_REWARDS), _vestingAmount);
