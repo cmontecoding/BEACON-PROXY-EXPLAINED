@@ -30,12 +30,12 @@ jobs:
 
             - name: Run Forge tests
               run: |
-                  forge test --fork-url ${{ secrets.ARCHIVE_NODE_URL_L2 }} -vvv
+                  forge test --fork-url ${{ secrets.OPTIMISM_RPC_URL }} -vvv
               id: test
 
             - name: Run forge coverage
               run: |
-                  forge coverage --fork-url ${{ secrets.ARCHIVE_NODE_URL_L2 }} --report lcov
+                  forge coverage --fork-url ${{ secrets.OPTIMISM_RPC_URL }} --report lcov
 
             - name: Upload Coverage Report
               uses: codecov/codecov-action@v3
