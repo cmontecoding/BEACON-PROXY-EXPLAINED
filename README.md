@@ -81,6 +81,11 @@ test/Vesting.t.sol ^0.8.13
 +----------------------------+-----------------+-----------------+----------------+-----------------+
 ```
 
+## Run tests
+```
+forge test --fork-url $(grep OPTIMISM_RPC_URL .env | cut -d '=' -f2) --gas-report -vvv
+```
+
 ## Deployment Addresses
 
 #### Optimism
