@@ -88,6 +88,7 @@ contract VestingBase is Owned {
         if (msg.sender != beneficiary) {
             revert NotBeneficiary();
         }
+        
         _;
     }
 
