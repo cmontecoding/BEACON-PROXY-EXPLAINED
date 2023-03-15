@@ -146,7 +146,8 @@ contract VestingBase is Owned {
 
     /// @return unstaked amount in escrow
     function getNonStakedEscrowAmount() public view returns (uint256) {
-        return REWARD_ESCROW.balanceOf(address(this)) - STAKING_REWARDS.escrowedBalanceOf(address(this));
+        return REWARD_ESCROW.balanceOf(address(this))
+            - STAKING_REWARDS.escrowedBalanceOf(address(this));
     }
 
     /// @return based on time, how many cliff dates would be eligible for vesting
@@ -168,9 +169,11 @@ contract VestingBase is Owned {
         /// not calculate eligibleCliffs based on
         /// getNumberOfCliffDatesPassed()
         if (countOfClawedBackCliffs != 0) {
-            remainingCliffCount = cliffCount - countOfClawedBackCliffs - countOfBeneficiaryVestedCliffs;
+            remainingCliffCount = cliffCount - countOfClawedBackCliffs
+                - countOfBeneficiaryVestedCliffs;
         } else {
-            remainingCliffCount = getNumberOfCliffDatesPassed() - countOfBeneficiaryVestedCliffs;
+            remainingCliffCount =
+                getNumberOfCliffDatesPassed() - countOfBeneficiaryVestedCliffs;
         }
 
         totalAmount = remainingCliffCount * cliffAmount;
@@ -199,7 +202,11 @@ contract VestingBase is Owned {
     /// @notice vest escrowed $KWENTA at any point when available
     /// @param _entryIDs: escrow entry id('s)
     /// @param _address: address vested $KWENTA is sent to
-    function vestEscrowed(uint256[] calldata _entryIDs, address _address) external payable onlyBeneficiary {
+    function vestEscrowed(uint256[] calldata _entryIDs, address _address)
+        external
+        payable
+        onlyBeneficiary
+    {
         // vest claimable $KWENTA which sends vested amount to this address
         /// @dev RewardEscrow emits Vested Event
         REWARD_ESCROW.vest(_entryIDs);
@@ -212,13 +219,15 @@ contract VestingBase is Owned {
     /// @param _address: address vested $KWENTA is sent to
     function vest(address _address) external payable onlyBeneficiary {
         // get count of eligible cliffs and amount that can be vested
-        (uint256 eligibleCliffs, uint256 totalAmount) = getNumberAndValueOfEligibleCliffs();
+        (uint256 eligibleCliffs, uint256 totalAmount) =
+            getNumberAndValueOfEligibleCliffs();
 
         // ensure cliffs are available to vest
         if (eligibleCliffs == 0) revert NoEligibleCliffs();
 
         // update internal accounting of beneficiary vested cliffs
-        countOfBeneficiaryVestedCliffs = countOfBeneficiaryVestedCliffs + eligibleCliffs;
+        countOfBeneficiaryVestedCliffs =
+            countOfBeneficiaryVestedCliffs + eligibleCliffs;
 
         // vest cliff(s) (i.e. unstake it and send to this address)
         STAKING_REWARDS.unstake(totalAmount);
@@ -233,7 +242,11 @@ contract VestingBase is Owned {
 
     /// @notice update beneficiary address
     /// @param _newBeneficiary: address for new beneficiary
-    function transferBeneficiaryOwnershipTo(address _newBeneficiary) external payable onlyBeneficiary {
+    function transferBeneficiaryOwnershipTo(address _newBeneficiary)
+        external
+        payable
+        onlyBeneficiary
+    {
         beneficiary = _newBeneficiary;
     }
 

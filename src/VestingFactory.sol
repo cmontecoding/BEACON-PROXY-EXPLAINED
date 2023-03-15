@@ -41,7 +41,9 @@ contract VestingFactory is Owned {
     /// @notice emitted when package is created by factory
     /// @param vestingBaseAddress: address of VestingBase contract
     /// @param beneficiary: CC address
-    event PackageCreated(address indexed vestingBaseAddress, address indexed beneficiary);
+    event PackageCreated(
+        address indexed vestingBaseAddress, address indexed beneficiary
+    );
 
     /*//////////////////////////////////////////////////////////////
                                 ERRORS
@@ -65,10 +67,12 @@ contract VestingFactory is Owned {
     /// @param _adminDAO: owner address which creates packages
     /// @param _stakingRewards: Kwenta's StakingRewards contract
     /// @param _rewardEscrow: Kwenta's RewardEscrow contract
-    constructor(address _kwenta, address _adminDAO, address _stakingRewards, address _rewardEscrow)
-        payable
-        Owned(_adminDAO)
-    {
+    constructor(
+        address _kwenta,
+        address _adminDAO,
+        address _stakingRewards,
+        address _rewardEscrow
+    ) payable Owned(_adminDAO) {
         KWENTA = ERC20(_kwenta);
         STAKING_REWARDS = IStakingRewards(_stakingRewards);
         REWARD_ESCROW = IRewardEscrow(_rewardEscrow);
@@ -79,7 +83,11 @@ contract VestingFactory is Owned {
     //////////////////////////////////////////////////////////////*/
 
     /// @return cc's vesting contract addresses
-    function getVestingBaseAddresses(address _address) external view returns (address[] memory) {
+    function getVestingBaseAddresses(address _address)
+        external
+        view
+        returns (address[] memory)
+    {
         return ccVestingAddresses[_address];
     }
 
@@ -116,7 +124,12 @@ contract VestingFactory is Owned {
                 --length;
             }
 
-            _createVestingPackage(_beneficiary[length], _startDate[length], _vestingAmount[length], _cliffCount[length]);
+            _createVestingPackage(
+                _beneficiary[length],
+                _startDate[length],
+                _vestingAmount[length],
+                _cliffCount[length]
+            );
         } while (length != 0);
     }
 

@@ -27,7 +27,9 @@ contract VestingTest is Test {
     Kwenta public kwenta;
 
     // events we test for
-    event PackageCreated(address indexed vestingBaseAddress, address indexed beneficiary);
+    event PackageCreated(
+        address indexed vestingBaseAddress, address indexed beneficiary
+    );
 
     /*//////////////////////////////////////////////////////////////
                             SETUP
@@ -35,7 +37,12 @@ contract VestingTest is Test {
 
     function setUp() public {
         vm.rollFork(BLOCK_NUMBER);
-        deployVestingbase({vestingAmount: TEST_AMOUNT, cliffCount: 4, beneficiary: EOA, startDate: block.timestamp});
+        deployVestingbase({
+            vestingAmount: TEST_AMOUNT,
+            cliffCount: 4,
+            beneficiary: EOA,
+            startDate: block.timestamp
+        });
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -64,11 +71,18 @@ contract VestingTest is Test {
         // Check topic 1 and topic 2, but do not check data
         vm.expectEmit(true, true, false, false);
         // The event we expect
-        emit PackageCreated(predictAddressForBase(factory.nonce(), a[0], b[0], c[0], d[0]), a[0]);
+        emit PackageCreated(
+            predictAddressForBase(factory.nonce(), a[0], b[0], c[0], d[0]), a[0]
+            );
 
         // deploy base
         vm.prank(DAO);
-        factory.createVestingPackage({_beneficiary: a, _startDate: b, _vestingAmount: c, _cliffCount: d});
+        factory.createVestingPackage({
+            _beneficiary: a,
+            _startDate: b,
+            _vestingAmount: c,
+            _cliffCount: d
+        });
     }
 
     function testCanCreateTwoPackagesForSameAddress() public {
@@ -90,17 +104,33 @@ contract VestingTest is Test {
 
         // deploy base
         vm.prank(DAO);
-        factory.createVestingPackage({_beneficiary: a, _startDate: b, _vestingAmount: c, _cliffCount: d});
+        factory.createVestingPackage({
+            _beneficiary: a,
+            _startDate: b,
+            _vestingAmount: c,
+            _cliffCount: d
+        });
 
         // deploy another base w/ same params
         vm.prank(DAO);
-        factory.createVestingPackage({_beneficiary: a, _startDate: b, _vestingAmount: c, _cliffCount: d});
+        factory.createVestingPackage({
+            _beneficiary: a,
+            _startDate: b,
+            _vestingAmount: c,
+            _cliffCount: d
+        });
 
         address[] memory bases = factory.getVestingBaseAddresses(a[0]);
         assert(bases.length == 2);
         assert(bases[0] != bases[1]);
-        assertEq(predictAddressForBase(factory.nonce() - 2, a[0], b[0], c[0], d[0]), bases[0]);
-        assertEq(predictAddressForBase(factory.nonce() - 1, a[0], b[0], c[0], d[0]), bases[1]);
+        assertEq(
+            predictAddressForBase(factory.nonce() - 2, a[0], b[0], c[0], d[0]),
+            bases[0]
+        );
+        assertEq(
+            predictAddressForBase(factory.nonce() - 1, a[0], b[0], c[0], d[0]),
+            bases[1]
+        );
     }
 
     function testCannotPassEmptyParams() public {
@@ -115,11 +145,18 @@ contract VestingTest is Test {
         uint256[] memory d;
 
         // expect next call to revert
-        vm.expectRevert(abi.encodeWithSelector(VestingFactory.NoPackagesSpecified.selector));
+        vm.expectRevert(
+            abi.encodeWithSelector(VestingFactory.NoPackagesSpecified.selector)
+        );
 
         // attempt to deploy base w/ empty params
         vm.prank(DAO);
-        factory.createVestingPackage({_beneficiary: a, _startDate: b, _vestingAmount: c, _cliffCount: d});
+        factory.createVestingPackage({
+            _beneficiary: a,
+            _startDate: b,
+            _vestingAmount: c,
+            _cliffCount: d
+        });
     }
 
     function testParamLengthsMustMatch() public {
@@ -134,11 +171,18 @@ contract VestingTest is Test {
         uint256[] memory d = new uint256[](5);
 
         // expect next call to revert
-        vm.expectRevert(abi.encodeWithSelector(VestingFactory.InvalidPackageParams.selector));
+        vm.expectRevert(
+            abi.encodeWithSelector(VestingFactory.InvalidPackageParams.selector)
+        );
 
         // attempt to deploy base w/ params of differing lengths
         vm.prank(DAO);
-        factory.createVestingPackage({_beneficiary: a, _startDate: b, _vestingAmount: c, _cliffCount: d});
+        factory.createVestingPackage({
+            _beneficiary: a,
+            _startDate: b,
+            _vestingAmount: c,
+            _cliffCount: d
+        });
     }
 
     function testCreateMultiplePackages() public {
@@ -148,10 +192,18 @@ contract VestingTest is Test {
 
         // generate base data (beneficiary, startDate, vesting amount)
         address[] memory a = new address[](4);
-        a[0] = address(uint160(uint256(keccak256(abi.encodePacked(TEST_AMOUNT + 1)))));
-        a[1] = address(uint160(uint256(keccak256(abi.encodePacked(TEST_AMOUNT + 2)))));
-        a[2] = address(uint160(uint256(keccak256(abi.encodePacked(TEST_AMOUNT + 3)))));
-        a[3] = address(uint160(uint256(keccak256(abi.encodePacked(TEST_AMOUNT + 4)))));
+        a[0] = address(
+            uint160(uint256(keccak256(abi.encodePacked(TEST_AMOUNT + 1))))
+        );
+        a[1] = address(
+            uint160(uint256(keccak256(abi.encodePacked(TEST_AMOUNT + 2))))
+        );
+        a[2] = address(
+            uint160(uint256(keccak256(abi.encodePacked(TEST_AMOUNT + 3))))
+        );
+        a[3] = address(
+            uint160(uint256(keccak256(abi.encodePacked(TEST_AMOUNT + 4))))
+        );
         uint256[] memory b = new uint256[](4);
         b[0] = block.timestamp + 1;
         b[1] = block.timestamp + 2;
@@ -170,13 +222,20 @@ contract VestingTest is Test {
 
         // deploy base(s)
         vm.prank(DAO);
-        factory.createVestingPackage({_beneficiary: a, _startDate: b, _vestingAmount: c, _cliffCount: d});
+        factory.createVestingPackage({
+            _beneficiary: a,
+            _startDate: b,
+            _vestingAmount: c,
+            _cliffCount: d
+        });
 
         // ensure addresses are correct
         address predictedAddr;
         address actualAddr;
         for (uint256 i = 0; i < 4; i++) {
-            predictedAddr = predictAddressForBase(factory.nonce() - (1 + i), a[i], b[i], c[i], d[i]);
+            predictedAddr = predictAddressForBase(
+                factory.nonce() - (1 + i), a[i], b[i], c[i], d[i]
+            );
             actualAddr = factory.getVestingBaseAddresses(a[i])[0];
             assertEq(predictedAddr, actualAddr);
         }
@@ -195,7 +254,9 @@ contract VestingTest is Test {
 
         // generate base data (beneficiary, startDate, vesting amount)
         address[] memory a = new address[](1);
-        a[0] = address(uint160(uint256(keccak256(abi.encodePacked(uint256(random))))));
+        a[0] = address(
+            uint160(uint256(keccak256(abi.encodePacked(uint256(random)))))
+        );
         uint256[] memory b = new uint256[](1);
         b[0] = block.timestamp;
         uint256[] memory c = new uint256[](1);
@@ -204,10 +265,16 @@ contract VestingTest is Test {
         d[0] = 8;
 
         // predict address it will be deployed to internally
-        address predictedAddr = predictAddressForBase(factory.nonce(), a[0], b[0], c[0], d[0]);
+        address predictedAddr =
+            predictAddressForBase(factory.nonce(), a[0], b[0], c[0], d[0]);
         // deploy base with same params
         vm.prank(DAO);
-        factory.createVestingPackage({_beneficiary: a, _startDate: b, _vestingAmount: c, _cliffCount: d});
+        factory.createVestingPackage({
+            _beneficiary: a,
+            _startDate: b,
+            _vestingAmount: c,
+            _cliffCount: d
+        });
         // fetch actual deployed address
         address actualAddr = factory.getVestingBaseAddresses(a[0])[0];
         // compare to what we expect
@@ -240,7 +307,9 @@ contract VestingTest is Test {
 
     function testOnlyBeneficiary_HarvestRewards() public {
         // expect next call to revert
-        vm.expectRevert(abi.encodeWithSelector(VestingBase.NotBeneficiary.selector));
+        vm.expectRevert(
+            abi.encodeWithSelector(VestingBase.NotBeneficiary.selector)
+        );
 
         // attempt to deploy base w/ params of differing lengths
         base.harvestRewards();
@@ -248,7 +317,9 @@ contract VestingTest is Test {
 
     function testOnlyBeneficiary_StakeEscrowed() public {
         // expect next call to revert
-        vm.expectRevert(abi.encodeWithSelector(VestingBase.NotBeneficiary.selector));
+        vm.expectRevert(
+            abi.encodeWithSelector(VestingBase.NotBeneficiary.selector)
+        );
 
         // attempt to deploy base w/ params of differing lengths
         base.stakeEscrowed();
@@ -256,7 +327,9 @@ contract VestingTest is Test {
 
     function testOnlyBeneficiary_VestEscrowed() public {
         // expect next call to revert
-        vm.expectRevert(abi.encodeWithSelector(VestingBase.NotBeneficiary.selector));
+        vm.expectRevert(
+            abi.encodeWithSelector(VestingBase.NotBeneficiary.selector)
+        );
 
         // attempt to deploy base w/ params of differing lengths
         base.vestEscrowed(new uint256[](1), address(0));
@@ -264,7 +337,9 @@ contract VestingTest is Test {
 
     function testOnlyBeneficiary_Vest() public {
         // expect next call to revert
-        vm.expectRevert(abi.encodeWithSelector(VestingBase.NotBeneficiary.selector));
+        vm.expectRevert(
+            abi.encodeWithSelector(VestingBase.NotBeneficiary.selector)
+        );
 
         // attempt to deploy base w/ params of differing lengths
         base.vest(address(0));
@@ -289,7 +364,9 @@ contract VestingTest is Test {
 
     function testCliffsHavePassed(uint32 x) public {
         vm.warp(block.timestamp + uint256(x));
-        uint256 cliffsPassed = x / SIX_MONTHS > base.cliffCount() ? base.cliffCount() : x / SIX_MONTHS;
+        uint256 cliffsPassed = x / SIX_MONTHS > base.cliffCount()
+            ? base.cliffCount()
+            : x / SIX_MONTHS;
         assertEq(cliffsPassed, base.getNumberOfCliffDatesPassed());
     }
 
@@ -300,8 +377,13 @@ contract VestingTest is Test {
     function testGetLastCliffPassed(uint32 x) public {
         uint256 startDate = block.timestamp;
         vm.warp(startDate + uint256(x));
-        uint256 cliffsPassed = x / SIX_MONTHS > base.cliffCount() ? base.cliffCount() : x / SIX_MONTHS;
-        assertEq(startDate + (cliffsPassed * SIX_MONTHS), base.getLastVestingCliffDate());
+        uint256 cliffsPassed = x / SIX_MONTHS > base.cliffCount()
+            ? base.cliffCount()
+            : x / SIX_MONTHS;
+        assertEq(
+            startDate + (cliffsPassed * SIX_MONTHS),
+            base.getLastVestingCliffDate()
+        );
     }
 
     function testGetNonStakedEscrowAmount() public {
@@ -309,7 +391,8 @@ contract VestingTest is Test {
     }
 
     function testGetNumberAndValueOfEligibleCliffs() public {
-        (uint256 count, uint256 amount) = base.getNumberAndValueOfEligibleCliffs();
+        (uint256 count, uint256 amount) =
+            base.getNumberAndValueOfEligibleCliffs();
         assertEq(count, 0);
         assertEq(amount, 0);
     }
@@ -322,7 +405,11 @@ contract VestingTest is Test {
         vm.warp(block.timestamp + SIX_MONTHS);
         vm.prank(EOA);
         base.vest(EOA);
-        assertEq(kwenta.balanceOf(EOA), base.getNumberOfCliffDatesPassed() * (TEST_AMOUNT / base.cliffCount()));
+        assertEq(
+            kwenta.balanceOf(EOA),
+            base.getNumberOfCliffDatesPassed()
+                * (TEST_AMOUNT / base.cliffCount())
+        );
     }
 
     function testVestFuzz(uint32 x) public {
@@ -330,13 +417,19 @@ contract VestingTest is Test {
 
         if (x < SIX_MONTHS) {
             // expect next call to revert
-            vm.expectRevert(abi.encodeWithSelector(VestingBase.NoEligibleCliffs.selector));
+            vm.expectRevert(
+                abi.encodeWithSelector(VestingBase.NoEligibleCliffs.selector)
+            );
             vm.prank(EOA);
             base.vest(EOA);
         } else {
             vm.prank(EOA);
             base.vest(EOA);
-            assertEq(kwenta.balanceOf(EOA), base.getNumberOfCliffDatesPassed() * (TEST_AMOUNT / base.cliffCount()));
+            assertEq(
+                kwenta.balanceOf(EOA),
+                base.getNumberOfCliffDatesPassed()
+                    * (TEST_AMOUNT / base.cliffCount())
+            );
         }
     }
 
@@ -348,7 +441,11 @@ contract VestingTest is Test {
             base.vest(EOA);
         }
 
-        assertEq(kwenta.balanceOf(EOA), base.getNumberOfCliffDatesPassed() * (TEST_AMOUNT / base.cliffCount()));
+        assertEq(
+            kwenta.balanceOf(EOA),
+            base.getNumberOfCliffDatesPassed()
+                * (TEST_AMOUNT / base.cliffCount())
+        );
     }
 
     function testTransferBeneficiaryOwnershipTo() public {
@@ -363,7 +460,8 @@ contract VestingTest is Test {
         base.clawBackUnvestedKwenta();
         assertEq(
             kwenta.balanceOf(DAO),
-            (base.cliffCount() - base.getNumberOfCliffDatesPassed()) * (TEST_AMOUNT / base.cliffCount())
+            (base.cliffCount() - base.getNumberOfCliffDatesPassed())
+                * (TEST_AMOUNT / base.cliffCount())
         );
     }
 
@@ -372,7 +470,9 @@ contract VestingTest is Test {
 
         if (x >= SIX_MONTHS * base.cliffCount()) {
             // expect next call to revert
-            vm.expectRevert(abi.encodeWithSelector(VestingBase.AllCliffsEligible.selector));
+            vm.expectRevert(
+                abi.encodeWithSelector(VestingBase.AllCliffsEligible.selector)
+            );
             vm.prank(DAO);
             base.clawBackUnvestedKwenta();
         } else {
@@ -380,7 +480,8 @@ contract VestingTest is Test {
             base.clawBackUnvestedKwenta();
             assertEq(
                 kwenta.balanceOf(DAO),
-                (base.cliffCount() - base.getNumberOfCliffDatesPassed()) * (TEST_AMOUNT / base.cliffCount())
+                (base.cliffCount() - base.getNumberOfCliffDatesPassed())
+                    * (TEST_AMOUNT / base.cliffCount())
             );
         }
     }
@@ -395,7 +496,9 @@ contract VestingTest is Test {
         // owner claw back all available cliffs
         if (i == base.cliffCount()) {
             // expect next call to revert
-            vm.expectRevert(abi.encodeWithSelector(VestingBase.AllCliffsEligible.selector));
+            vm.expectRevert(
+                abi.encodeWithSelector(VestingBase.AllCliffsEligible.selector)
+            );
             vm.prank(DAO);
             base.clawBackUnvestedKwenta();
         } else {
@@ -408,7 +511,10 @@ contract VestingTest is Test {
         base.vest(EOA);
 
         // assert amounts vested are correct
-        assertEq(kwenta.balanceOf(DAO), (base.cliffCount() - i) * (TEST_AMOUNT / base.cliffCount()));
+        assertEq(
+            kwenta.balanceOf(DAO),
+            (base.cliffCount() - i) * (TEST_AMOUNT / base.cliffCount())
+        );
         assertEq(kwenta.balanceOf(EOA), i * (TEST_AMOUNT / base.cliffCount()));
     }
 
@@ -426,7 +532,9 @@ contract VestingTest is Test {
         // owner claw back all available cliffs
         if (i == base.cliffCount()) {
             // expect next call to revert
-            vm.expectRevert(abi.encodeWithSelector(VestingBase.AllCliffsEligible.selector));
+            vm.expectRevert(
+                abi.encodeWithSelector(VestingBase.AllCliffsEligible.selector)
+            );
             vm.prank(DAO);
             base.clawBackUnvestedKwenta();
         } else {
@@ -435,7 +543,10 @@ contract VestingTest is Test {
         }
 
         // assert amounts vested are correct
-        assertEq(kwenta.balanceOf(DAO), (base.cliffCount() - i) * (TEST_AMOUNT / base.cliffCount()));
+        assertEq(
+            kwenta.balanceOf(DAO),
+            (base.cliffCount() - i) * (TEST_AMOUNT / base.cliffCount())
+        );
         assertEq(kwenta.balanceOf(EOA), i * (TEST_AMOUNT / base.cliffCount()));
     }
 
@@ -449,7 +560,9 @@ contract VestingTest is Test {
 
         // cc attempts to vest
         // expect next call to revert
-        vm.expectRevert(abi.encodeWithSelector(VestingBase.NoEligibleCliffs.selector));
+        vm.expectRevert(
+            abi.encodeWithSelector(VestingBase.NoEligibleCliffs.selector)
+        );
         vm.prank(EOA);
         base.vest(EOA);
     }
@@ -464,7 +577,9 @@ contract VestingTest is Test {
 
         // attempt to claw back
         // expect next call to revert
-        vm.expectRevert(abi.encodeWithSelector(VestingBase.AllCliffsEligible.selector));
+        vm.expectRevert(
+            abi.encodeWithSelector(VestingBase.AllCliffsEligible.selector)
+        );
         vm.prank(DAO);
         base.clawBackUnvestedKwenta();
     }
@@ -478,7 +593,9 @@ contract VestingTest is Test {
         base.vest(EOA);
 
         // cc tries to vest cliff again
-        vm.expectRevert(abi.encodeWithSelector(VestingBase.NoEligibleCliffs.selector));
+        vm.expectRevert(
+            abi.encodeWithSelector(VestingBase.NoEligibleCliffs.selector)
+        );
         vm.prank(EOA);
         base.vest(EOA);
     }
@@ -489,7 +606,9 @@ contract VestingTest is Test {
         base.clawBackUnvestedKwenta();
 
         // owner tries to claw back cliffs again
-        vm.expectRevert(abi.encodeWithSelector(VestingBase.CanOnlyClawBackOnce.selector));
+        vm.expectRevert(
+            abi.encodeWithSelector(VestingBase.CanOnlyClawBackOnce.selector)
+        );
         vm.prank(DAO);
         base.clawBackUnvestedKwenta();
     }
@@ -505,7 +624,12 @@ contract VestingTest is Test {
      */
 
     function testVestClawBackScenario_1() public {
-        deployVestingbase({vestingAmount: TEST_AMOUNT, cliffCount: 8, beneficiary: EOA, startDate: block.timestamp});
+        deployVestingbase({
+            vestingAmount: TEST_AMOUNT,
+            cliffCount: 8,
+            beneficiary: EOA,
+            startDate: block.timestamp
+        });
 
         // skip 2 cliffs
         vm.warp(block.timestamp + (SIX_MONTHS * 2));
@@ -535,7 +659,12 @@ contract VestingTest is Test {
     }
 
     function testVestClawBackScenario_2() public {
-        deployVestingbase({vestingAmount: TEST_AMOUNT, cliffCount: 5, beneficiary: EOA, startDate: block.timestamp});
+        deployVestingbase({
+            vestingAmount: TEST_AMOUNT,
+            cliffCount: 5,
+            beneficiary: EOA,
+            startDate: block.timestamp
+        });
 
         // skip 3 cliffs
         vm.warp(block.timestamp + (SIX_MONTHS * 3));
@@ -569,11 +698,19 @@ contract VestingTest is Test {
      */
 
     function testGetStakedAmount() public {
-        assertEq(TEST_AMOUNT, IStakingRewards(STAKING_REWARDS).balanceOf(address(base)));
+        assertEq(
+            TEST_AMOUNT,
+            IStakingRewards(STAKING_REWARDS).balanceOf(address(base))
+        );
     }
 
     function testHarvestRewards() public {
-        deployVestingbase({vestingAmount: TEST_AMOUNT, cliffCount: 5, beneficiary: EOA, startDate: block.timestamp});
+        deployVestingbase({
+            vestingAmount: TEST_AMOUNT,
+            cliffCount: 5,
+            beneficiary: EOA,
+            startDate: block.timestamp
+        });
 
         // skip 2 cliffs (1 year)
         vm.warp(block.timestamp + (SIX_MONTHS * 2));
@@ -597,10 +734,12 @@ contract VestingTest is Test {
         base.harvestRewards();
 
         // stake rewards that were escrowed above
-        uint256 preStakedBal = IStakingRewards(STAKING_REWARDS).balanceOf(address(base));
+        uint256 preStakedBal =
+            IStakingRewards(STAKING_REWARDS).balanceOf(address(base));
         vm.prank(EOA);
         base.stakeEscrowed();
-        uint256 postStakedBal = IStakingRewards(STAKING_REWARDS).balanceOf(address(base));
+        uint256 postStakedBal =
+            IStakingRewards(STAKING_REWARDS).balanceOf(address(base));
 
         // expect increase (postStakedBal > preStakedBal)
         assertGt(postStakedBal, preStakedBal);
@@ -647,7 +786,9 @@ contract VestingTest is Test {
         base.stakeEscrowed();
 
         // try to vest again
-        vm.expectRevert(abi.encodeWithSelector(VestingBase.NoEligibleCliffs.selector));
+        vm.expectRevert(
+            abi.encodeWithSelector(VestingBase.NoEligibleCliffs.selector)
+        );
         vm.prank(EOA);
         base.vest(EOA);
     }
@@ -681,7 +822,8 @@ contract VestingTest is Test {
         // EOA should have more than remaining cliff(s) of token staked
         // due to staking the escrowed rewards
         assertGt(
-            IStakingRewards(STAKING_REWARDS).balanceOf(address(base)), (base.cliffCount() - 4) * (base.cliffAmount())
+            IStakingRewards(STAKING_REWARDS).balanceOf(address(base)),
+            (base.cliffCount() - 4) * (base.cliffAmount())
         );
     }
 
@@ -694,7 +836,11 @@ contract VestingTest is Test {
         kwenta.mint(dest, amount);
     }
 
-    function increaseKwentaAllowanceFor(address owner, address dest, uint256 amount) public {
+    function increaseKwentaAllowanceFor(
+        address owner,
+        address dest,
+        uint256 amount
+    ) public {
         vm.prank(owner);
         kwenta.approve(dest, amount);
     }
@@ -709,7 +855,16 @@ contract VestingTest is Test {
         // bytecode of contract to be deployed
         bytes memory baseBytes = abi.encodePacked(
             type(VestingBase).creationCode,
-            abi.encode(STAKING_REWARDS, REWARD_ESCROW, KWENTA, DAO, beneficiary, startDate, vestingAmount, cliffCount)
+            abi.encode(
+                STAKING_REWARDS,
+                REWARD_ESCROW,
+                KWENTA,
+                DAO,
+                beneficiary,
+                startDate,
+                vestingAmount,
+                cliffCount
+            )
         );
 
         // get a hash concatenating args passed to encodePacked
@@ -726,9 +881,12 @@ contract VestingTest is Test {
         return address(uint160(uint256(hash)));
     }
 
-    function deployVestingbase(uint256 vestingAmount, uint256 cliffCount, address beneficiary, uint256 startDate)
-        internal
-    {
+    function deployVestingbase(
+        uint256 vestingAmount,
+        uint256 cliffCount,
+        address beneficiary,
+        uint256 startDate
+    ) internal {
         // attach kwenta to correct address
         kwenta = Kwenta(KWENTA);
 
@@ -758,7 +916,12 @@ contract VestingTest is Test {
 
         // deploy base
         vm.prank(DAO);
-        factory.createVestingPackage({_beneficiary: a, _startDate: b, _vestingAmount: c, _cliffCount: d});
+        factory.createVestingPackage({
+            _beneficiary: a,
+            _startDate: b,
+            _vestingAmount: c,
+            _cliffCount: d
+        });
 
         // set base internally
         base = VestingBase(factory.getVestingBaseAddresses(EOA)[0]);
