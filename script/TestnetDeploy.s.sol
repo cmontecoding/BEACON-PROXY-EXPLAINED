@@ -4,9 +4,11 @@ pragma solidity ^0.8.13;
 import "forge-std/Script.sol";
 import "../src/VestingFactory.sol";
 
-/************************** 
-TESTNET DEPLOYMENT: Optimism Goerli
-**************************/
+/**
+ *
+ * TESTNET DEPLOYMENT: Optimism Goerli
+ *
+ */
 
 contract TestnetDeploy is Script {
     // contract(s) being deployed
@@ -14,7 +16,7 @@ contract TestnetDeploy is Script {
 
     // constructor arguments
     address constant KWENTA = 0xDA0C33402Fc1e10d18c532F0Ed9c1A6c5C9e386C;
-    address constant STAKING_REWARDS = 0x1653A3A3c4cceE0538685F1600a30dF5E3EE830A; 
+    address constant STAKING_REWARDS = 0x1653A3A3c4cceE0538685F1600a30dF5E3EE830A;
     address constant REWARD_ESCROW = 0xaFD87d1a62260bD5714C55a1BB4057bDc8dFA413;
 
     /// @dev TREASURY address on Optimism Goerli

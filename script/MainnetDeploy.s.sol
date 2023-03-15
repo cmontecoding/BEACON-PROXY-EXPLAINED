@@ -4,9 +4,11 @@ pragma solidity ^0.8.13;
 import "forge-std/Script.sol";
 import "../src/VestingFactory.sol";
 
-/************************** 
-MAINNET DEPLOYMENT: Optimism
-**************************/
+/**
+ *
+ * MAINNET DEPLOYMENT: Optimism
+ *
+ */
 
 contract MainnetDeploy is Script {
     // contract(s) being deployed

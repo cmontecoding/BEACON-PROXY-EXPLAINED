@@ -8,22 +8,19 @@ import {RewardEscrow} from "@kwenta-token/RewardEscrow.sol";
 import {IStakingRewards} from "@kwenta-token/interfaces/IStakingRewards.sol";
 import {Kwenta} from "@kwenta-token/Kwenta.sol";
 
-address constant KWENTA = 0xDA0C33402Fc1e10d18c532F0Ed9c1A6c5C9e386C;
-address constant STAKING_REWARDS = 0x1653A3A3c4cceE0538685F1600a30dF5E3EE830A;
-address constant REWARD_ESCROW = 0xaFD87d1a62260bD5714C55a1BB4057bDc8dFA413;
-address constant SUPPLY_SCHEDULE = 0x671423b2e8a99882FD14BbD07e90Ae8B64A0E63A;
+address constant KWENTA = 0x920Cf626a271321C151D027030D5d08aF699456b;
+address constant STAKING_REWARDS = 0x6e56A5D49F775BA08041e28030bc7826b13489e0;
+address constant REWARD_ESCROW = 0x1066A8eB3d90Af0Ad3F89839b974658577e75BE2;
+address constant SUPPLY_SCHEDULE = 0x3e8b82326Ff5f2f10da8CEa117bD44343ccb9c26;
 address constant DAO = 0x82d2242257115351899894eF384f779b5ba8c695;
-address constant EOA = 0xc625F59d51ecDff57FEFE535C80d318CA42A0Ec4;
+address constant EOA = 0x42f9134E9d3Bf7eEE1f8A5Ac2a4328B059E7468c;
 uint256 constant TEST_AMOUNT = 10_000 ether;
-uint256 constant BLOCK = 2458364;
 uint256 constant SIX_MONTHS = 180 days;
 
+// BLOCK_NUMBER corresponds to Jan-04-2023 08:36:29 PM +UTC
+uint256 constant BLOCK_NUMBER = 60_242_268;
+
 contract VestingTest is Test {
-    string RPC_URL = vm.envString("OPTIMISM_GOERLI_RPC_URL");
-
-    // the identifier of the fork
-    uint256 optimismGoerliFork;
-
     // contracts
     VestingFactory public factory;
     VestingBase public base;
@@ -37,12 +34,7 @@ contract VestingTest is Test {
     //////////////////////////////////////////////////////////////*/
 
     function setUp() public {
-        // create fork of optimism goerli test network
-        optimismGoerliFork = vm.createFork(RPC_URL, BLOCK);
-
-        // select the fork
-        vm.selectFork(optimismGoerliFork);
-
+        vm.rollFork(BLOCK_NUMBER);
         deployVestingbase({vestingAmount: TEST_AMOUNT, cliffCount: 4, beneficiary: EOA, startDate: block.timestamp});
     }
 
@@ -210,7 +202,6 @@ contract VestingTest is Test {
         c[0] = 1; // small non-zero value
         uint256[] memory d = new uint256[](1);
         d[0] = 8;
-
 
         // predict address it will be deployed to internally
         address predictedAddr = predictAddressForBase(factory.nonce(), a[0], b[0], c[0], d[0]);
@@ -396,7 +387,7 @@ contract VestingTest is Test {
 
     function testClawBackAndVest(uint8 i) public {
         // ensure i = [1, base.cliffCount()]
-        i = uint8((uint(i) % base.cliffCount()) + 1);
+        i = uint8((uint256(i) % base.cliffCount()) + 1);
 
         // skip so i cliff(s) is/are eligible
         vm.warp(block.timestamp + (SIX_MONTHS * i));
@@ -423,7 +414,7 @@ contract VestingTest is Test {
 
     function testVestAndClawBack(uint8 i) public {
         // ensure i = [1, base.cliffCount()]
-        i = uint8((uint(i) % base.cliffCount()) + 1);
+        i = uint8((uint256(i) % base.cliffCount()) + 1);
 
         // skip so i cliff(s) is/are eligible
         vm.warp(block.timestamp + (SIX_MONTHS * i));
@@ -708,11 +699,13 @@ contract VestingTest is Test {
         kwenta.approve(dest, amount);
     }
 
-    function predictAddressForBase(uint256 salt, address beneficiary, uint256 startDate, uint256 vestingAmount, uint cliffCount)
-        public
-        view
-        returns (address)
-    {
+    function predictAddressForBase(
+        uint256 salt,
+        address beneficiary,
+        uint256 startDate,
+        uint256 vestingAmount,
+        uint256 cliffCount
+    ) public view returns (address) {
         // bytecode of contract to be deployed
         bytes memory baseBytes = abi.encodePacked(
             type(VestingBase).creationCode,
