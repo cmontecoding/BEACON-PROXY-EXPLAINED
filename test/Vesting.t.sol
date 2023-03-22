@@ -2,7 +2,7 @@
 pragma solidity ^0.8.18;
 
 import "forge-std/Test.sol";
-import {VestingBase} from "../src/VestingBase.sol";
+import {VestingBase2} from "../src/VestingBase2.sol";
 import {VestingFactory} from "../src/VestingFactory.sol";
 import {RewardEscrow} from "@kwenta-token/RewardEscrow.sol";
 import {IStakingRewards} from "@kwenta-token/interfaces/IStakingRewards.sol";
@@ -23,7 +23,7 @@ uint256 constant BLOCK_NUMBER = 60_242_268;
 contract VestingTest is Test {
     // contracts
     VestingFactory public factory;
-    VestingBase public base;
+    VestingBase2 public base;
     Kwenta public kwenta;
 
     // events we test for
@@ -308,7 +308,7 @@ contract VestingTest is Test {
     function testOnlyBeneficiary_HarvestRewards() public {
         // expect next call to revert
         vm.expectRevert(
-            abi.encodeWithSelector(VestingBase.NotBeneficiary.selector)
+            abi.encodeWithSelector(VestingBase2.NotBeneficiary.selector)
         );
 
         // attempt to deploy base w/ params of differing lengths
@@ -318,7 +318,7 @@ contract VestingTest is Test {
     function testOnlyBeneficiary_StakeEscrowed() public {
         // expect next call to revert
         vm.expectRevert(
-            abi.encodeWithSelector(VestingBase.NotBeneficiary.selector)
+            abi.encodeWithSelector(VestingBase2.NotBeneficiary.selector)
         );
 
         // attempt to deploy base w/ params of differing lengths
@@ -328,7 +328,7 @@ contract VestingTest is Test {
     function testOnlyBeneficiary_VestEscrowed() public {
         // expect next call to revert
         vm.expectRevert(
-            abi.encodeWithSelector(VestingBase.NotBeneficiary.selector)
+            abi.encodeWithSelector(VestingBase2.NotBeneficiary.selector)
         );
 
         // attempt to deploy base w/ params of differing lengths
@@ -338,7 +338,7 @@ contract VestingTest is Test {
     function testOnlyBeneficiary_Vest() public {
         // expect next call to revert
         vm.expectRevert(
-            abi.encodeWithSelector(VestingBase.NotBeneficiary.selector)
+            abi.encodeWithSelector(VestingBase2.NotBeneficiary.selector)
         );
 
         // attempt to deploy base w/ params of differing lengths
@@ -418,7 +418,7 @@ contract VestingTest is Test {
         if (x < SIX_MONTHS) {
             // expect next call to revert
             vm.expectRevert(
-                abi.encodeWithSelector(VestingBase.NoEligibleCliffs.selector)
+                abi.encodeWithSelector(VestingBase2.NoEligibleCliffs.selector)
             );
             vm.prank(EOA);
             base.vest(EOA);
@@ -471,7 +471,7 @@ contract VestingTest is Test {
         if (x >= SIX_MONTHS * base.cliffCount()) {
             // expect next call to revert
             vm.expectRevert(
-                abi.encodeWithSelector(VestingBase.AllCliffsEligible.selector)
+                abi.encodeWithSelector(VestingBase2.AllCliffsEligible.selector)
             );
             vm.prank(DAO);
             base.clawBackUnvestedKwenta();
@@ -497,7 +497,7 @@ contract VestingTest is Test {
         if (i == base.cliffCount()) {
             // expect next call to revert
             vm.expectRevert(
-                abi.encodeWithSelector(VestingBase.AllCliffsEligible.selector)
+                abi.encodeWithSelector(VestingBase2.AllCliffsEligible.selector)
             );
             vm.prank(DAO);
             base.clawBackUnvestedKwenta();
@@ -533,7 +533,7 @@ contract VestingTest is Test {
         if (i == base.cliffCount()) {
             // expect next call to revert
             vm.expectRevert(
-                abi.encodeWithSelector(VestingBase.AllCliffsEligible.selector)
+                abi.encodeWithSelector(VestingBase2.AllCliffsEligible.selector)
             );
             vm.prank(DAO);
             base.clawBackUnvestedKwenta();
@@ -561,7 +561,7 @@ contract VestingTest is Test {
         // cc attempts to vest
         // expect next call to revert
         vm.expectRevert(
-            abi.encodeWithSelector(VestingBase.NoEligibleCliffs.selector)
+            abi.encodeWithSelector(VestingBase2.NoEligibleCliffs.selector)
         );
         vm.prank(EOA);
         base.vest(EOA);
@@ -578,7 +578,7 @@ contract VestingTest is Test {
         // attempt to claw back
         // expect next call to revert
         vm.expectRevert(
-            abi.encodeWithSelector(VestingBase.AllCliffsEligible.selector)
+            abi.encodeWithSelector(VestingBase2.AllCliffsEligible.selector)
         );
         vm.prank(DAO);
         base.clawBackUnvestedKwenta();
@@ -594,7 +594,7 @@ contract VestingTest is Test {
 
         // cc tries to vest cliff again
         vm.expectRevert(
-            abi.encodeWithSelector(VestingBase.NoEligibleCliffs.selector)
+            abi.encodeWithSelector(VestingBase2.NoEligibleCliffs.selector)
         );
         vm.prank(EOA);
         base.vest(EOA);
@@ -607,7 +607,7 @@ contract VestingTest is Test {
 
         // owner tries to claw back cliffs again
         vm.expectRevert(
-            abi.encodeWithSelector(VestingBase.CanOnlyClawBackOnce.selector)
+            abi.encodeWithSelector(VestingBase2.CanOnlyClawBackOnce.selector)
         );
         vm.prank(DAO);
         base.clawBackUnvestedKwenta();
@@ -787,7 +787,7 @@ contract VestingTest is Test {
 
         // try to vest again
         vm.expectRevert(
-            abi.encodeWithSelector(VestingBase.NoEligibleCliffs.selector)
+            abi.encodeWithSelector(VestingBase2.NoEligibleCliffs.selector)
         );
         vm.prank(EOA);
         base.vest(EOA);
@@ -854,7 +854,7 @@ contract VestingTest is Test {
     ) public view returns (address) {
         // bytecode of contract to be deployed
         bytes memory baseBytes = abi.encodePacked(
-            type(VestingBase).creationCode,
+            type(VestingBase2).creationCode,
             abi.encode(
                 STAKING_REWARDS,
                 REWARD_ESCROW,
@@ -924,6 +924,6 @@ contract VestingTest is Test {
         });
 
         // set base internally
-        base = VestingBase(factory.getVestingBaseAddresses(EOA)[0]);
+        base = VestingBase2(factory.getVestingBaseAddresses(EOA)[0]);
     }
 }

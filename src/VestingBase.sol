@@ -21,6 +21,9 @@ contract VestingBase is Owned {
     /// @notice 6 months where 30 days is 1 month
     uint256 private constant SIX_MONTHS = 180 days;
 
+    /// @notice total amount of cliffs
+    uint256 private constant CLIFF_COUNT = 8;
+
     // CONTRACTS //////////////////////////////////////////
 
     /// @notice $KWENTA token on OE
@@ -42,9 +45,6 @@ contract VestingBase is Owned {
 
     /// @notice starting date of vesting package
     uint256 public immutable startDate;
-
-    /// @notice total amount of cliffs
-    uint256 public immutable cliffCount;
 
     /*//////////////////////////////////////////////////////////////
                                 STATE
@@ -88,7 +88,6 @@ contract VestingBase is Owned {
         if (msg.sender != beneficiary) {
             revert NotBeneficiary();
         }
-
         _;
     }
 
@@ -106,7 +105,6 @@ contract VestingBase is Owned {
     /// @param _beneficiary: address which package is for
     /// @param _startDate: starting date of vesting package
     /// @param _vestingAmount: total amount of $KWENTA token in package
-    /// @param _cliffCount: total amount of cliffs
     constructor(
         address _stakingRewards,
         address _rewardEscrow,
@@ -114,8 +112,7 @@ contract VestingBase is Owned {
         address _adminDAO,
         address _beneficiary,
         uint256 _startDate,
-        uint256 _vestingAmount,
-        uint256 _cliffCount
+        uint256 _vestingAmount
     ) payable Owned(_adminDAO) {
         // external contract init
         STAKING_REWARDS = IStakingRewards(_stakingRewards);
@@ -126,8 +123,8 @@ contract VestingBase is Owned {
         beneficiary = _beneficiary;
         startDate = _startDate;
         vestingAmount = _vestingAmount;
-        cliffCount = _cliffCount;
-        cliffAmount = vestingAmount / cliffCount;
+        // vestingAmount / 8
+        cliffAmount = vestingAmount >> 3;
 
         // approve and stake $KWENTA
         KWENTA.approve(address(STAKING_REWARDS), _vestingAmount);
@@ -155,28 +152,28 @@ contract VestingBase is Owned {
     function getNumberOfCliffDatesPassed() public view returns (uint256) {
         // six month periods passed since startDate
         uint256 count = (block.timestamp - startDate) / SIX_MONTHS;
-        return count > cliffCount ? cliffCount : count;
+        return count > CLIFF_COUNT ? CLIFF_COUNT : count;
     }
 
     /// @notice gets count of eligible cliffs and amount that can be vested
     function getNumberAndValueOfEligibleCliffs()
         public
         view
-        returns (uint256 remainingCliffCount, uint256 totalAmount)
+        returns (uint256 cliffCount, uint256 totalAmount)
     {
         /// @dev if owner has clawed back cliffs then those will
         /// never be eligible for cc to claim, thus we do
         /// not calculate eligibleCliffs based on
         /// getNumberOfCliffDatesPassed()
         if (countOfClawedBackCliffs != 0) {
-            remainingCliffCount = cliffCount - countOfClawedBackCliffs
+            cliffCount = CLIFF_COUNT - countOfClawedBackCliffs
                 - countOfBeneficiaryVestedCliffs;
         } else {
-            remainingCliffCount =
+            cliffCount =
                 getNumberOfCliffDatesPassed() - countOfBeneficiaryVestedCliffs;
         }
 
-        totalAmount = remainingCliffCount * cliffAmount;
+        totalAmount = cliffCount * cliffAmount;
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -265,10 +262,10 @@ contract VestingBase is Owned {
         uint256 cliffDatesPassed = getNumberOfCliffDatesPassed();
 
         // cannot clawback if all cliffs are eligible to vest
-        if (cliffDatesPassed == cliffCount) revert AllCliffsEligible();
+        if (cliffDatesPassed == CLIFF_COUNT) revert AllCliffsEligible();
 
         // count of cliffs which are not eligible for cc to vest and can be clawed back
-        uint256 ineligibleCount = cliffCount - cliffDatesPassed;
+        uint256 ineligibleCount = CLIFF_COUNT - cliffDatesPassed;
 
         // update internal accounting of owner vested cliffs
         countOfClawedBackCliffs = ineligibleCount;

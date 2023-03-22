@@ -5,7 +5,7 @@ import "@solmate/tokens/ERC20.sol";
 import "@solmate/auth/Owned.sol";
 import "@kwenta-token/interfaces/IStakingRewards.sol";
 import "@kwenta-token/interfaces/IRewardEscrow.sol";
-import "./VestingBase.sol";
+import "./VestingBase2.sol";
 
 /// @title CC Vesting Contract Factory
 /// @author JaredBorders (jaredborders@pm.me)
@@ -152,7 +152,7 @@ contract VestingFactory is Owned {
 
         // bytecode of contract to be deployed
         bytes memory base = abi.encodePacked(
-            type(VestingBase).creationCode,
+            type(VestingBase2).creationCode,
             abi.encode(
                 address(STAKING_REWARDS),
                 address(REWARD_ESCROW),
@@ -183,7 +183,7 @@ contract VestingFactory is Owned {
 
         // This syntax is a newer way to invoke create2 without assembly, you just need to pass salt
         // https://docs.soliditylang.org/en/latest/control-structures.html#salted-contract-creations-create2
-        VestingBase vb = new VestingBase{salt: bytes32(m_nonce)}({
+        VestingBase2 vb = new VestingBase2{salt: bytes32(m_nonce)}({
             _stakingRewards: address(STAKING_REWARDS),
             _rewardEscrow: address(REWARD_ESCROW),
             _kwenta: address(KWENTA),
