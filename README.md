@@ -13,6 +13,7 @@
 
 
 CC Vesting Smart Contracts
+> abi's for each contract can be found in the `abi` folder
 
 ## Contracts
 
@@ -46,8 +47,8 @@ forge coverage --fork-url $(grep OPTIMISM_RPC_URL .env | cut -d '=' -f2)
 
 #### Optimism
 VestingFactory
-> 0x7D840210cB8FB67Ba6394C675dde3408BE3aeCff
+> 0x769a0246afecba504389d0d295cae4bc951daa8e
 
 #### Optimism Goerli
 VestingFactory 
-> 0xb3E58002aAf9d21a39a19DB784f10c30c9e5bE76
+> 0xf37b7e3933d3b8b1eec60112ac073fc7d3b5cb9e
