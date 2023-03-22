@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.13;
+pragma solidity ^0.8.18;
 
 import "@solmate/tokens/ERC20.sol";
 import "@solmate/auth/Owned.sol";
 import "@kwenta-token/interfaces/IStakingRewards.sol";
 import "@kwenta-token/interfaces/IRewardEscrow.sol";
-import "./VestingBase.sol";
+import "./VestingBase2.sol";
 
 /// @title CC Vesting Contract Factory
 /// @author JaredBorders (jaredborders@pm.me)
@@ -42,8 +42,7 @@ contract VestingFactory is Owned {
     /// @param vestingBaseAddress: address of VestingBase contract
     /// @param beneficiary: CC address
     event PackageCreated(
-        address indexed vestingBaseAddress,
-        address indexed beneficiary
+        address indexed vestingBaseAddress, address indexed beneficiary
     );
 
     /*//////////////////////////////////////////////////////////////
@@ -101,10 +100,12 @@ contract VestingFactory is Owned {
     /// @param _beneficiary: defines vesting package(s) beneficiary
     /// @param _startDate: defines vesting package(s) startDate
     /// @param _vestingAmount: defines vesting package(s) vestingAmount
+    /// @param _cliffCount: defines vesting package(s) cliffCount
     function createVestingPackage(
         address[] calldata _beneficiary,
         uint256[] calldata _startDate,
-        uint256[] calldata _vestingAmount
+        uint256[] calldata _vestingAmount,
+        uint256[] calldata _cliffCount
     ) external payable onlyOwner {
         // number of cc vesting packages
         uint256 length = _beneficiary.length;
@@ -126,7 +127,8 @@ contract VestingFactory is Owned {
             _createVestingPackage(
                 _beneficiary[length],
                 _startDate[length],
-                _vestingAmount[length]
+                _vestingAmount[length],
+                _cliffCount[length]
             );
         } while (length != 0);
     }
@@ -135,10 +137,12 @@ contract VestingFactory is Owned {
     /// @param _beneficiary: defines vesting package beneficiary
     /// @param _startDate: defines vesting package startDate
     /// @param _vestingAmount: defines vesting package vestingAmount
+    /// @param _cliffCount: defines vesting package cliffCount
     function _createVestingPackage(
         address _beneficiary,
         uint256 _startDate,
-        uint256 _vestingAmount
+        uint256 _vestingAmount,
+        uint256 _cliffCount
     ) internal {
         // increment nonce
         ++nonce;
@@ -148,7 +152,7 @@ contract VestingFactory is Owned {
 
         // bytecode of contract to be deployed
         bytes memory base = abi.encodePacked(
-            type(VestingBase).creationCode,
+            type(VestingBase2).creationCode,
             abi.encode(
                 address(STAKING_REWARDS),
                 address(REWARD_ESCROW),
@@ -156,7 +160,8 @@ contract VestingFactory is Owned {
                 owner,
                 _beneficiary,
                 _startDate,
-                _vestingAmount
+                _vestingAmount,
+                _cliffCount
             )
         );
 
@@ -178,14 +183,15 @@ contract VestingFactory is Owned {
 
         // This syntax is a newer way to invoke create2 without assembly, you just need to pass salt
         // https://docs.soliditylang.org/en/latest/control-structures.html#salted-contract-creations-create2
-        VestingBase vb = new VestingBase{salt: bytes32(m_nonce)}({
+        VestingBase2 vb = new VestingBase2{salt: bytes32(m_nonce)}({
             _stakingRewards: address(STAKING_REWARDS),
             _rewardEscrow: address(REWARD_ESCROW),
             _kwenta: address(KWENTA),
             _adminDAO: owner,
             _beneficiary: _beneficiary,
             _startDate: _startDate,
-            _vestingAmount: _vestingAmount
+            _vestingAmount: _vestingAmount,
+            _cliffCount: _cliffCount
         });
 
         // sanity check

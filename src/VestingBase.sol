@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: UNLICENSED
-pragma solidity ^0.8.13;
+pragma solidity ^0.8.18;
 
 import "@solmate/tokens/ERC20.sol";
 import "@solmate/auth/Owned.sol";
@@ -143,9 +143,8 @@ contract VestingBase is Owned {
 
     /// @return unstaked amount in escrow
     function getNonStakedEscrowAmount() public view returns (uint256) {
-        return
-            REWARD_ESCROW.balanceOf(address(this)) -
-            STAKING_REWARDS.escrowedBalanceOf(address(this));
+        return REWARD_ESCROW.balanceOf(address(this))
+            - STAKING_REWARDS.escrowedBalanceOf(address(this));
     }
 
     /// @return based on time, how many cliff dates would be eligible for vesting
@@ -167,14 +166,11 @@ contract VestingBase is Owned {
         /// not calculate eligibleCliffs based on
         /// getNumberOfCliffDatesPassed()
         if (countOfClawedBackCliffs != 0) {
-            cliffCount =
-                CLIFF_COUNT -
-                countOfClawedBackCliffs -
-                countOfBeneficiaryVestedCliffs;
+            cliffCount = CLIFF_COUNT - countOfClawedBackCliffs
+                - countOfBeneficiaryVestedCliffs;
         } else {
             cliffCount =
-                getNumberOfCliffDatesPassed() -
-                countOfBeneficiaryVestedCliffs;
+                getNumberOfCliffDatesPassed() - countOfBeneficiaryVestedCliffs;
         }
 
         totalAmount = cliffCount * cliffAmount;
@@ -220,18 +216,15 @@ contract VestingBase is Owned {
     /// @param _address: address vested $KWENTA is sent to
     function vest(address _address) external payable onlyBeneficiary {
         // get count of eligible cliffs and amount that can be vested
-        (
-            uint256 eligibleCliffs,
-            uint256 totalAmount
-        ) = getNumberAndValueOfEligibleCliffs();
+        (uint256 eligibleCliffs, uint256 totalAmount) =
+            getNumberAndValueOfEligibleCliffs();
 
         // ensure cliffs are available to vest
         if (eligibleCliffs == 0) revert NoEligibleCliffs();
 
         // update internal accounting of beneficiary vested cliffs
         countOfBeneficiaryVestedCliffs =
-            countOfBeneficiaryVestedCliffs +
-            eligibleCliffs;
+            countOfBeneficiaryVestedCliffs + eligibleCliffs;
 
         // vest cliff(s) (i.e. unstake it and send to this address)
         STAKING_REWARDS.unstake(totalAmount);
