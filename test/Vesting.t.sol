@@ -185,6 +185,75 @@ contract VestingTest is Test {
         });
     }
 
+    function testParamLengthsMustMatchFuzz(
+        uint8 beneficiaryLength,
+        uint8 startDateLength,
+        uint8 vestingAmountLength,
+        uint8 cliffCountLength
+    ) public {
+        // All lengths must be > 0 or NoPackagesSpecified error is thrown
+        vm.assume(beneficiaryLength > 0);
+        vm.assume(startDateLength > 0);
+        vm.assume(vestingAmountLength > 0);
+        vm.assume(cliffCountLength > 0);
+
+        // Ensure that all the lengths are not the same
+        bool allSameLength = beneficiaryLength == startDateLength &&
+            startDateLength == vestingAmountLength &&
+            vestingAmountLength == cliffCountLength;
+        vm.assume(!allSameLength);
+
+        // setup for this test
+        mintKwentaTo(DAO, 1);
+        increaseKwentaAllowanceFor(DAO, address(factory), TEST_AMOUNT);
+
+        // generate base data (beneficiary, startDate, vesting amount)
+        address[] memory a = new address[](beneficiaryLength);
+        uint256[] memory b = new uint256[](startDateLength);
+        uint256[] memory c = new uint256[](vestingAmountLength);
+        uint256[] memory d = new uint256[](cliffCountLength);
+
+        // expect next call to revert
+        vm.expectRevert(
+            abi.encodeWithSelector(VestingFactory.InvalidPackageParams.selector)
+        );
+
+        // attempt to deploy base w/ params of differing lengths
+        vm.prank(DAO);
+        factory.createVestingPackage({
+            _beneficiary: a,
+            _startDate: b,
+            _vestingAmount: c,
+            _cliffCount: d
+        });
+    }
+
+    function testCliffCountParamLengthsMustMatch() public {
+        // setup for this test
+        mintKwentaTo(DAO, 1);
+        increaseKwentaAllowanceFor(DAO, address(factory), TEST_AMOUNT);
+
+        // generate base data (beneficiary, startDate, vesting amount)
+        address[] memory a = new address[](2);
+        uint256[] memory b = new uint256[](2);
+        uint256[] memory c = new uint256[](2);
+        uint256[] memory d = new uint256[](3);
+
+        // expect next call to revert
+        vm.expectRevert(
+            abi.encodeWithSelector(VestingFactory.InvalidPackageParams.selector)
+        );
+
+        // attempt to deploy base w/ params of differing lengths
+        vm.prank(DAO);
+        factory.createVestingPackage({
+            _beneficiary: a,
+            _startDate: b,
+            _vestingAmount: c,
+            _cliffCount: d
+        });
+    }
+
     function testCreateMultiplePackages() public {
         // setup for this test
         mintKwentaTo(DAO, TEST_AMOUNT);
