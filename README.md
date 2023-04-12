@@ -46,8 +46,11 @@ forge coverage --fork-url $(grep OPTIMISM_RPC_URL .env | cut -d '=' -f2)
 ## Deployment Addresses
 
 #### Optimism
-VestingFactory
+VestingFactory (for VestingBase2)
 > 0x769a0246afecba504389d0d295cae4bc951daa8e
+
+VestingFactory (for VestingBase)
+> 0x7D840210cB8FB67Ba6394C675dde3408BE3aeCff
 
 #### Optimism Goerli
 VestingFactory 
