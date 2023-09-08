@@ -82,7 +82,7 @@ contract VestingBase3Test is Test {
         mintKwentaTo(user2, 1);
         vm.startPrank(user2);
         kwenta.transfer(address(vestingBase), 1);
-        vm.expectRevert(Initializable.AlreadyInitialized.selector);
+        vm.expectRevert("Initializable: contract is already initialized");
         vestingBase.initialize(user2, user2, block.timestamp, 1, 0);
         vm.stopPrank();
 
