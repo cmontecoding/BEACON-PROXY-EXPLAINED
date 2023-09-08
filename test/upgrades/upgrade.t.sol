@@ -178,7 +178,6 @@ contract VestingUpgradeTest is Test {
         vm.prank(DAO);
         factory = new VestingFactoryBeacon({
             _kwenta: KWENTA,
-            _adminDAO: DAO,
             _stakingRewards: address(STAKING_REWARDS_V2_PROXY),
             _rewardEscrow: address(REWARD_ESCROW_V2_PROXY),
             _implementation: address(vestingBase)
