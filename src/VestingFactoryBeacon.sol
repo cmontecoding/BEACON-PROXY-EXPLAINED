@@ -81,7 +81,8 @@ contract VestingFactoryBeacon is UpgradeableBeacon {
         address _stakingRewards,
         address _rewardEscrow,
         address _implementation
-    ) payable UpgradeableBeacon(_implementation, _adminDAO) {
+    ) payable UpgradeableBeacon(_implementation) {
+        //todo: _adminDAO
         KWENTA = ERC20(_kwenta);
         STAKING_REWARDS = IStakingRewardsV2(_stakingRewards);
         REWARD_ESCROW = IRewardEscrowV2(_rewardEscrow);
