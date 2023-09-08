@@ -71,18 +71,15 @@ contract VestingFactoryBeacon is UpgradeableBeacon {
 
     /// @notice initialize $KWENTA and owner (which is the AdminDAO)
     /// @param _kwenta: $KWENTA token address on OE
-    /// @param _adminDAO: owner address which creates packages
     /// @param _stakingRewards: Kwenta's StakingRewards contract
     /// @param _rewardEscrow: Kwenta's RewardEscrow contract
     /// @param _implementation: Vesting implementation contract
     constructor(
         address _kwenta,
-        address _adminDAO,
         address _stakingRewards,
         address _rewardEscrow,
         address _implementation
     ) payable UpgradeableBeacon(_implementation) {
-        //todo: _adminDAO
         KWENTA = ERC20(_kwenta);
         STAKING_REWARDS = IStakingRewardsV2(_stakingRewards);
         REWARD_ESCROW = IRewardEscrowV2(_rewardEscrow);
