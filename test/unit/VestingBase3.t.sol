@@ -735,6 +735,7 @@ contract VestingBase3Test is Test {
         vm.prank(adminDAO);
         factory = new VestingFactoryBeacon({
             _kwenta: address(kwenta),
+            _adminDAO: adminDAO,
             _stakingRewards: address(stakingRewards),
             _rewardEscrow: address(rewardEscrow),
             _implementation: address(vestingBase)

@@ -39,12 +39,11 @@ contract MainnetDeploy is Script {
         /// @dev factory owner is set by msg.sender
         factory = new VestingFactoryBeacon({
             _kwenta: KWENTA,
+            _adminDAO: ADMIN_DAO,
             _stakingRewards: STAKING_REWARDS_V2_PROXY,
             _rewardEscrow: REWARD_ESCROW_V2_PROXY,
             _implementation: address(base)
         });
-
-        //todo: transfer ownership
 
         vm.stopBroadcast();
     }
