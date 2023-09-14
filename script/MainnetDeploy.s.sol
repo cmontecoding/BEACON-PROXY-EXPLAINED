@@ -36,7 +36,6 @@ contract MainnetDeploy is Script {
             _kwenta: KWENTA
         });
 
-        /// @dev factory owner is set by msg.sender
         factory = new VestingFactoryBeacon({
             _kwenta: KWENTA,
             _adminDAO: ADMIN_DAO,
