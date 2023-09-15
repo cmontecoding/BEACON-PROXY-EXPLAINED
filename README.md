@@ -12,6 +12,18 @@
 [license-badge]: https://img.shields.io/badge/License-MIT-blue.svg
 
 
+## Upgradability
+
+CC Vesting contracts are upgradable. This is achieved using a beaconproxy pattern. The ```VestingBase```
+contract is the implementation and ```VestingProxy``` is the proxy. The ```VestingProxy``` contract is the
+contract deployed by the ```FactoryBeacon``` and what CC's interact with. The ```VestingProxy``` delegates all calls
+to the current implemenation (```VestingBase```) defined by the ```FactoryBeacon```. The ```VestingBase``` can be upgraded
+by deploying a ```VestingBaseV2``` and telling the ```FactoryBeacon``` to point to the new implementation. That will upgrade
+all new and current ```VestingProxy``` contracts.   
+
+```FactoryBeacon``` will only be accessible by the owner (AdminDAO) to ensure safety of ```VestingProxy``` contracts.
+
+
 CC Vesting Smart Contracts
 > abi's for each contract can be found in the `abi` folder
 
@@ -21,26 +33,27 @@ CC Vesting Smart Contracts
 src
 ├── VestingBase.sol
 ├── VestingBase2.sol
-└── VestingFactory.sol
+├── VestingBase3.sol
+└── VestingFactoryBeacon.sol
 ```
 
 ## Code Coverage
 
 ```
-| File                       | % Lines         | % Statements    | % Branches     | % Funcs         |
-|----------------------------|-----------------|-----------------|----------------|-----------------|
-| src/VestingBase2.sol       | 100.00% (27/27) | 100.00% (34/34) | 100.00% (8/8)  | 100.00% (10/10) |
-| src/VestingFactory.sol     | 100.00% (16/16) | 100.00% (23/23) | 83.33% (5/6)   | 100.00% (3/3)   |
+| File                         | % Lines         | % Statements    | % Branches      | % Funcs         |
+|------------------------------|-----------------|-----------------|-----------------|-----------------|
+| src/VestingBase3.sol         | 100.00% (55/55) | 100.00% (64/64) | 100.00% (14/14) | 100.00% (21/21) |
+| src/VestingFactoryBeacon.sol | 100.00% (16/16) | 100.00% (23/23) | 83.33% (5/6)    | 100.00% (3/3)   |
 ```
 
 ## Run tests
 ```
-forge test --fork-url $(grep OPTIMISM_RPC_URL .env | cut -d '=' -f2) --gas-report -vvv
+forge test --fork-url $(grep OPTIMISM_GOERLI_RPC_URL .env | cut -d '=' -f2) --gas-report -vvv
 ```
 
 ## Run coverage
 ```
-forge coverage --fork-url $(grep OPTIMISM_RPC_URL .env | cut -d '=' -f2) 
+forge coverage --fork-url $(grep OPTIMISM_GOERLI_RPC_URL .env | cut -d '=' -f2) 
 ```
 
 ## Deployment Addresses
