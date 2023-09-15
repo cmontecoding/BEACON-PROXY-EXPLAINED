@@ -34,6 +34,7 @@ src
 ├── VestingBase.sol
 ├── VestingBase2.sol
 ├── VestingBase3.sol
+├── VestingFactory.sol
 └── VestingFactoryBeacon.sol
 ```
 
@@ -64,6 +65,12 @@ VestingFactory (for VestingBase2)
 
 VestingFactory (for VestingBase)
 > 0x7D840210cB8FB67Ba6394C675dde3408BE3aeCff
+
+VestingFactoryBeacon (for VestingBase3)
+> 0x03C926329D432e2f7a2e99212183bfD055401551
+
+VestingBase3 (for VestingBase3)
+> 0xD6fc79c3De003494c4D26Aa1df41dE926C3e4C1F
 
 #### Optimism Goerli
 VestingFactory 
