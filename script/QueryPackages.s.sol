@@ -19,8 +19,8 @@ contract QueryPackages is Script {
     address[] public packages;
 
     function run() public {
-        // input packages to query here
-        packages = [];
+        /// @dev input actual packages addresses to query here
+        packages = [0x0000000000000000000000000000000000000000];
 
         console.log(
             unicode"************************** 🕵️‍♂️  STARTING QUERIES... 🕵️‍♂️ **************************"
