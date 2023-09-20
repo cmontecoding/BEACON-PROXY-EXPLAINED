@@ -12,7 +12,7 @@ import {VestingFactoryBeacon} from "../src/VestingFactoryBeacon.sol";
  * To load the variables in the .env file
  * > source .env
  *
- * To deploy and verify our contract
+ * To query vesting packages, update the packages array and run:
  * > forge script script/QueryPackages.s.sol:QueryPackages --rpc-url $OPTIMISM_RPC_URL -vv
  */
 contract QueryPackages is Script {
