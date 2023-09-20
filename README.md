@@ -42,7 +42,7 @@ src
 
 ```
 | File                         | % Lines         | % Statements    | % Branches      | % Funcs         |
-|------------------------------|-----------------|-----------------|-----------------|-----------------|
+| ---------------------------- | --------------- | --------------- | --------------- | --------------- |
 | src/VestingBase3.sol         | 100.00% (55/55) | 100.00% (64/64) | 100.00% (14/14) | 100.00% (21/21) |
 | src/VestingFactoryBeacon.sol | 100.00% (16/16) | 100.00% (23/23) | 83.33% (5/6)    | 100.00% (3/3)   |
 ```
@@ -75,3 +75,52 @@ VestingBase3 (for VestingBase3)
 #### Optimism Goerli
 VestingFactory 
 > 0xf37b7e3933d3b8b1eec60112ac073fc7d3b5cb9e
+
+## Vesting Package Creation Instructions
+
+- The `owner` of `VestingFactoryBeacon` - currently `0xF510a2Ff7e9DD7e18629137adA4eb56B9c13E885` - the adminDAO multisig, must pay for the creation of the packages. Hence it needs sufficient $KWENTA before this can be executed, and it must approve the `VestingFactoryBeacon` to spend sufficient $KWENTA for all the packages created in a given transaction.
+- The `VestingBeaconFactory` address is `0x03C926329D432e2f7a2e99212183bfD055401551`.
+
+The following arguments must be passed in for each package
+- `_beneficiary` - address of the CC
+- `_startDate` - unix timestamp of the start date of the package
+- `_vestingAmount` - number of $KWENTA in wei for the package, so 1 $KWENTA would be `1e18` - `1000000000000000000`. That is 18 zeros.
+- `_duration` - duration until complete maturity of the package. This is in seconds.
+
+This is the function to call:
+```
+VestingFactoryBeacon.createVestingPackage(
+    address[] calldata _beneficiary,
+    uint256[] calldata _startDate,
+    uint256[] calldata _vestingAmount,
+    uint256[] calldata _duration
+)
+```
+
+### Example
+
+Imagine a CC with a 100 KWENTA vesting package, 4 years total vesting duration.
+- `_beneficiary` - lets say this is `0x2d228a8ef35463cc39136c54a5e4f4078eeef5c1` (a random address)
+- `_startDate` - 1695232348 (Wed Sep 20 2023 17:52:28 GMT+0000) - the time of writing
+- `_vestingAmount` - 100000000000000000000
+- `_duration` - 60 * 60 * 24 * 365 * 4 = 126144000
+
+This is the function to call:
+```
+VestingFactoryBeacon.createVestingPackage(
+    [0x2d228a8ef35463cc39136c54a5e4f4078eeef5c1],
+    [1695232348],
+    [100000000000000000000],
+    [126144000]
+)
+```
+
+Then you can just add extra packages to the same transaction, for example, another package for a different beneficiary with 200 KWENTA, 4 years total vesting duration:
+```
+VestingFactoryBeacon.createVestingPackage(
+    [0x2d228a8ef35463cc39136c54a5e4f4078eeef5c1, 0xa82dc8ae1a5129362fdfcdae82619128ca92c033],
+    [1695232348, 1695232348],
+    [100000000000000000000, 200000000000000000000],
+    [126144000, 126144000]
+)
+```
