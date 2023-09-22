@@ -13,9 +13,9 @@ import {VestingFactoryBeacon} from "../src/VestingFactoryBeacon.sol";
  * > source .env
  *
  * To query vesting packages, update the packages array and run:
- * > forge script script/QueryPackages.s.sol:QueryPackages --rpc-url $OPTIMISM_RPC_URL -vv
+ * > forge script script/QueryOldPackages.s.sol:QueryOldPackages --rpc-url $OPTIMISM_RPC_URL -vv
  */
-contract QueryPackages is Script {
+contract QueryOldPackages is Script {
     address[] public packages;
 
     function run() public {
