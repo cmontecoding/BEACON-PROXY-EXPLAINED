@@ -565,7 +565,7 @@ contract VestingBase3Test is DefaultStakingV2Setup {
 
     /// @notice test beneficiary transfer
     function testTransferBeneficiaryOwnership() public {
-        goForward(1 days);
+        goForward(2 weeks);
         vm.prank(user1);
         vestingBase3.transferBeneficiaryOwnershipTo(user2);
         vm.prank(user2);
