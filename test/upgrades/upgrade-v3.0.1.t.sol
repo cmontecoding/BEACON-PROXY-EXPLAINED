@@ -33,7 +33,7 @@ contract VestingV301UpgradeTest is Test {
     );
 
     /*//////////////////////////////////////////////////////////////
-                            SETUP
+                                 SETUP
     //////////////////////////////////////////////////////////////*/
 
     function setUp() public {
@@ -57,7 +57,7 @@ contract VestingV301UpgradeTest is Test {
     }
 
     /*//////////////////////////////////////////////////////////////
-                            TESTS
+                                 TESTS
     //////////////////////////////////////////////////////////////*/
 
     /// @notice make sure the factory upgraded to the new implementation
