@@ -14,7 +14,7 @@ import "../utils/Constants.t.sol";
 contract VestingUpgradeTest is Test {
     // contracts
     VestingFactoryBeacon public factory;
-    VestingBase3 public vestingBase;
+    VestingBase3 public vestingBase3Implementation;
     VestingBase3 public vestingBase3V2;
     VestingBase3 public vestingBase3;
     Kwenta public kwenta;
@@ -57,7 +57,7 @@ contract VestingUpgradeTest is Test {
         vm.prank(DAO);
         factory.upgradeTo(address(vestingBase3V2));
         assertEq(factory.implementation(), address(vestingBase3V2));
-        assertTrue(address(vestingBase3V2) != address(vestingBase));
+        assertTrue(address(vestingBase3V2) != address(vestingBase3Implementation));
 
         assertEq(factory.implementation(), address(vestingBase3V2));
     }
@@ -76,7 +76,7 @@ contract VestingUpgradeTest is Test {
         vm.prank(DAO);
         factory.upgradeTo(address(vestingBase3V2));
         assertEq(factory.implementation(), address(vestingBase3V2));
-        assertTrue(address(vestingBase3V2) != address(vestingBase));
+        assertTrue(address(vestingBase3V2) != address(vestingBase3Implementation));
 
         // check state did not change
         assertEq(vestingAmount, vestingBase3.vestingAmount());
@@ -155,7 +155,7 @@ contract VestingUpgradeTest is Test {
         mintKwentaTo(DAO, vestingAmount);
 
         // deploy proxy implementation
-        vestingBase = new VestingBase3({
+        vestingBase3Implementation = new VestingBase3({
             _stakingRewards: address(STAKING_REWARDS_V2_PROXY),
             _rewardEscrow: address(REWARD_ESCROW_V2_PROXY),
             _kwenta: KWENTA
@@ -168,7 +168,7 @@ contract VestingUpgradeTest is Test {
             _adminDAO: DAO,
             _stakingRewards: address(STAKING_REWARDS_V2_PROXY),
             _rewardEscrow: address(REWARD_ESCROW_V2_PROXY),
-            _implementation: address(vestingBase)
+            _implementation: address(vestingBase3Implementation)
         });
 
         // approve factory to spend kwenta
