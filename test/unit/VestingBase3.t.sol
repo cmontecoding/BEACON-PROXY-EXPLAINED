@@ -677,6 +677,26 @@ contract VestingBase3Test is DefaultStakingV2Setup {
         vestingBase3.initiateClawback();
     }
 
+    function testCannotCompleteClawbackInCooldown() public {
+        addNewRewardsToStakingRewardsV2(10 ether);
+        goForward(26 weeks);
+
+        vm.prank(user1);
+        vestingBase3.harvestRewards(); 
+        vm.prank(user1);
+        vestingBase3.stakeEscrowed();
+        
+        vm.prank(adminDAO);
+        vestingBase3.initiateClawback();
+        assertEq(0, kwenta.balanceOf(adminDAO));
+
+        vm.expectRevert(
+            abi.encodeWithSelector(IStakingRewardsV2.MustWaitForUnlock.selector, block.timestamp + 2 weeks)
+        );
+        vm.prank(adminDAO);
+        vestingBase3.withdrawClawedbackFunds();
+    }
+
     /*//////////////////////////////////////////////////////////////
                             UTILS
     //////////////////////////////////////////////////////////////*/
