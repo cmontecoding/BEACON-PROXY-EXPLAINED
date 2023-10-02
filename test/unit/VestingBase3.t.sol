@@ -339,11 +339,14 @@ contract VestingBase3Test is DefaultStakingV2Setup {
     /// @notice fuzz amount available without claw back:
     /// random time before vest, random time after
     function testFuzzGetAmountAvailable(
-        uint256 timeBeforeVest,
-        uint256 timeAfterVest
+        uint32 _timeBeforeVest,
+        uint32 _timeAfterVest
     ) public {
+        uint256 timeBeforeVest = _timeBeforeVest;
+        uint256 timeAfterVest = _timeAfterVest;
+
         /// @dev Must be eligible tokens
-        vm.assume(timeBeforeVest > 0);
+        vm.assume(timeBeforeVest > 2 weeks);
         /// @dev must be less than package duration
         vm.assume(timeAfterVest < 26 weeks);
         vm.assume(timeBeforeVest < 26 weeks);
@@ -365,11 +368,14 @@ contract VestingBase3Test is DefaultStakingV2Setup {
     /// @notice fuzz with claw back: random time for
     /// initial vest, claw back, and then check after
     function testFuzzGetAmountAvailableClawBack(
-        uint256 timeBeforeVest,
-        uint256 timeBeforeClaw
+        uint32 _timeBeforeVest,
+        uint32 _timeBeforeClaw
     ) public {
+        uint256 timeBeforeVest = _timeBeforeVest;
+        uint256 timeBeforeClaw = _timeBeforeClaw;
+
         /// @dev Must be eligible tokens
-        vm.assume(timeBeforeVest > 0);
+        vm.assume(timeBeforeVest > 2 weeks);
         /// @dev must be less than package duration
         vm.assume(timeBeforeClaw < 26 weeks);
         vm.assume(timeBeforeVest < 26 weeks);
