@@ -493,7 +493,7 @@ contract VestingBase3Test is DefaultStakingV2Setup {
         assertEq(result, balance);
     }
 
-    /// @notice vest immediately but the start date was 52 weeks ago
+    /// @notice vest but the start date was 52 weeks ago
     /// @dev whole pacakge should be ready for vest
     function testVestWholePackageWithEarlyStartDate() public {
         // go forward an arbitrary amount
@@ -503,8 +503,11 @@ contract VestingBase3Test is DefaultStakingV2Setup {
             vestingAmount: TEST_AMOUNT,
             duration: 52 weeks,
             beneficiary: user1,
-            startDate: block.timestamp - 52 weeks
+            startDate: block.timestamp - 50 weeks
         });
+
+        goForward(2 weeks);
+        assertEq(vestingBase3.getRemainingTime(), 0);
 
         vm.prank(user1);
         vestingBase3.vest(user1);
