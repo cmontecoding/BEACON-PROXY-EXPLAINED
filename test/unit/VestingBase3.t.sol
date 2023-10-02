@@ -521,7 +521,9 @@ contract VestingBase3Test is DefaultStakingV2Setup {
 
     /// @notice vest immediately but the start date was in the past (fuzzed)
     /// @dev should be fuzzed amount of tokens
-    function testFuzzVestWithEarlyStartDate(uint startedEarlyBy) public {
+    function testFuzzVestWithEarlyStartDate(uint32 _startedEarlyBy) public {
+        uint startedEarlyBy = _startedEarlyBy;
+
         vm.assume(startedEarlyBy < 52 weeks);
         vm.assume(startedEarlyBy > 0);
 
@@ -541,7 +543,11 @@ contract VestingBase3Test is DefaultStakingV2Setup {
         vestingBase3.vest(user1);
         uint result = (TEST_AMOUNT * (startedEarlyBy + 2 weeks)) / 52 weeks;
         uint balance = kwenta.balanceOf(user1);
-        assertEq(result, balance);
+        if (startedEarlyBy + 2 weeks > 52 weeks) {
+            assertEq(TEST_AMOUNT, balance);
+        } else {
+            assertEq(result, balance);
+        }
     }
 
     /// @notice vest after accidentally leaving kwenta in the contract
