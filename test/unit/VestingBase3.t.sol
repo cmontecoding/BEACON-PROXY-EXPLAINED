@@ -552,11 +552,11 @@ contract VestingBase3Test is DefaultStakingV2Setup {
         assertEq(result, balance);
 
         /// @dev user should get all the tokens after
-        /// vesting again (2 days worth)
-        goForward(1 days);
+        /// vesting again (2 weeks worth)
+        goForward(2 weeks);
         vm.prank(user1);
         vestingBase3.vest(user1);
-        uint result2 = (TEST_AMOUNT * 2 days) / 52 weeks;
+        uint result2 = (TEST_AMOUNT * 2 weeks) / 52 weeks;
         uint balance2 = kwenta.balanceOf(user1);
         assertEq(result2, balance2);
     }
