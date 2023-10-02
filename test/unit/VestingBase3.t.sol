@@ -51,12 +51,18 @@ contract VestingBase3Test is DefaultStakingV2Setup {
     /// @notice make sure intialize can't be called on VestingBase
     function testInitializer() public {
         assertEq(vestingBase3Implementation.owner(), address(0));
-        
+
         mintKwentaTo(user2, 1);
         vm.startPrank(user2);
         kwenta.transfer(address(vestingBase3Implementation), 1);
         vm.expectRevert("Initializable: contract is already initialized");
-        vestingBase3Implementation.initialize(user2, user2, block.timestamp, 1, 0);
+        vestingBase3Implementation.initialize(
+            user2,
+            user2,
+            block.timestamp,
+            1,
+            0
+        );
         vm.stopPrank();
 
         assertEq(vestingBase3Implementation.owner(), address(0));
@@ -688,16 +694,19 @@ contract VestingBase3Test is DefaultStakingV2Setup {
         goForward(26 weeks);
 
         vm.prank(user1);
-        vestingBase3.harvestRewards(); 
+        vestingBase3.harvestRewards();
         vm.prank(user1);
         vestingBase3.stakeEscrowed();
-        
+
         vm.prank(adminDAO);
         vestingBase3.initiateClawback();
         assertEq(0, kwenta.balanceOf(adminDAO));
 
         vm.expectRevert(
-            abi.encodeWithSelector(IStakingRewardsV2.MustWaitForUnlock.selector, block.timestamp + 2 weeks)
+            abi.encodeWithSelector(
+                IStakingRewardsV2.MustWaitForUnlock.selector,
+                block.timestamp + 2 weeks
+            )
         );
         vm.prank(adminDAO);
         vestingBase3.withdrawClawedbackFunds();

@@ -143,7 +143,9 @@ contract VestingTest is Test {
 
         // expect next call to revert
         vm.expectRevert(
-            abi.encodeWithSelector(VestingFactoryBeacon.NoPackagesSpecified.selector)
+            abi.encodeWithSelector(
+                VestingFactoryBeacon.NoPackagesSpecified.selector
+            )
         );
 
         // attempt to deploy vestingBase w/ empty params
@@ -169,7 +171,9 @@ contract VestingTest is Test {
 
         // expect next call to revert
         vm.expectRevert(
-            abi.encodeWithSelector(VestingFactoryBeacon.InvalidPackageParams.selector)
+            abi.encodeWithSelector(
+                VestingFactoryBeacon.InvalidPackageParams.selector
+            )
         );
 
         // attempt to deploy vestingBase w/ params of differing lengths
@@ -212,7 +216,9 @@ contract VestingTest is Test {
 
         // expect next call to revert
         vm.expectRevert(
-            abi.encodeWithSelector(VestingFactoryBeacon.InvalidPackageParams.selector)
+            abi.encodeWithSelector(
+                VestingFactoryBeacon.InvalidPackageParams.selector
+            )
         );
 
         // attempt to deploy vestingBase w/ params of differing lengths
@@ -238,7 +244,9 @@ contract VestingTest is Test {
 
         // expect next call to revert
         vm.expectRevert(
-            abi.encodeWithSelector(VestingFactoryBeacon.InvalidPackageParams.selector)
+            abi.encodeWithSelector(
+                VestingFactoryBeacon.InvalidPackageParams.selector
+            )
         );
 
         // attempt to deploy vestingBase w/ params of differing lengths
@@ -800,7 +808,10 @@ contract VestingTest is Test {
         vestingBase3.vest(EOA);
 
         // assert amounts vested are correct
-        assertEq(vestingBase3.amountClawedBack(), (TEST_AMOUNT * 4 weeks) / 8 weeks);
+        assertEq(
+            vestingBase3.amountClawedBack(),
+            (TEST_AMOUNT * 4 weeks) / 8 weeks
+        );
         assertEq(kwenta.balanceOf(EOA), (TEST_AMOUNT * 4 weeks) / 8 weeks);
     }
 
@@ -834,7 +845,10 @@ contract VestingTest is Test {
         vestingBase3.vest(EOA);
 
         // assert amounts vested are correct
-        assertEq(vestingBase3.amountClawedBack(), (TEST_AMOUNT * 1 weeks) / 5 weeks);
+        assertEq(
+            vestingBase3.amountClawedBack(),
+            (TEST_AMOUNT * 1 weeks) / 5 weeks
+        );
         assertEq(kwenta.balanceOf(EOA), (TEST_AMOUNT * 4 weeks) / 5 weeks);
     }
 
