@@ -769,6 +769,29 @@ contract VestingBase3Test is DefaultStakingV2Setup {
         vestingBase3.compoundRewards();
     }
 
+    function testCannotApproveOperatorAfterClawback() public {
+        addNewRewardsToStakingRewardsV2(10 ether);
+        goForward(26 weeks);
+
+        // owner cannot stake before clawback
+        vm.expectRevert(VestingBase3.NotBeneficiary.selector);
+        vm.prank(adminDAO);
+        vestingBase3.approveOperator(user2, true);
+
+        // initiate clawback
+        vm.prank(adminDAO);
+        vestingBase3.initiateClawback();
+
+        // user can no longer stake
+        vm.expectRevert("UNAUTHORIZED");
+        vm.prank(user1);
+        vestingBase3.approveOperator(user2, true);
+
+        // admin dao can
+        vm.prank(adminDAO);
+        vestingBase3.approveOperator(user2, true);
+    }
+
     /*//////////////////////////////////////////////////////////////
                             UTILS
     //////////////////////////////////////////////////////////////*/
