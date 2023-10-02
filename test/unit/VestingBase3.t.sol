@@ -5,13 +5,14 @@ import {BeaconProxy} from "../../lib/openzeppelin-contracts/contracts/proxy/beac
 import {Kwenta} from "../../lib/token/contracts/Kwenta.sol";
 import {RewardEscrow} from "../../lib/token/contracts/RewardEscrow.sol";
 import {StakingRewards} from "../../lib/token/contracts/StakingRewards.sol";
+import {DefaultStakingV2Setup} from "lib/token/test/foundry/utils/setup/DefaultStakingV2Setup.t.sol";
 import {Test} from "../../lib/forge-std/src/Test.sol";
 import {VestingBase3} from "../../src/VestingBase3.sol";
 import {VestingFactoryBeacon} from "../../src/VestingFactoryBeacon.sol";
 import {Initializable} from "../../lib/openzeppelin-contracts/contracts/proxy/utils/Initializable.sol";
 import {console} from "../../lib/forge-std/src/console.sol";
 
-contract VestingBase3Test is Test {
+contract VestingBase3Test is DefaultStakingV2Setup {
     uint256 constant TEST_AMOUNT = 10_000 ether;
 
     RewardEscrow public rewardEscrow;
@@ -19,39 +20,15 @@ contract VestingBase3Test is Test {
     VestingFactoryBeacon public factory;
     VestingBase3 public vestingBase3Implementation;
     VestingBase3 public vestingBase3;
-    Kwenta public kwenta;
-    address public user1;
-    address public user2;
     address public adminDAO;
-    address public supplySchedule;
-
-    uint256 public userNonce;
-    uint256 public nonce;
 
     /*//////////////////////////////////////////////////////////////
                             SETUP
     //////////////////////////////////////////////////////////////*/
 
-    function setUp() public {
+    function setUp() public override {
+        super.setUp();
         adminDAO = createUser();
-        supplySchedule = createUser();
-        user1 = createUser();
-        user2 = createUser();
-
-        kwenta = new Kwenta({
-            name: "Kwenta",
-            symbol: "Kwe",
-            _initialSupply: 10_000,
-            _owner: address(this),
-            _initialHolder: address(this)
-        });
-        kwenta.setSupplySchedule(supplySchedule);
-        rewardEscrow = new RewardEscrow(adminDAO, address(kwenta));
-        stakingRewards = new StakingRewards(
-            address(kwenta),
-            address(rewardEscrow),
-            address(kwenta)
-        );
 
         deployVestingProxy({
             vestingAmount: TEST_AMOUNT,
@@ -651,21 +628,8 @@ contract VestingBase3Test is Test {
                             UTILS
     //////////////////////////////////////////////////////////////*/
 
-    /// @dev create a new user address
-    function createUser() public returns (address) {
-        userNonce++;
-        return vm.addr(userNonce);
-    }
-
-    /// @dev forward the time and block
-    function goForward(uint256 time) internal {
-        vm.warp(block.timestamp + time);
-        uint256 blockNumber = time / 12;
-        vm.roll(block.number + blockNumber);
-    }
-
     function mintKwentaTo(address dest, uint256 amount) public {
-        vm.prank(supplySchedule);
+        vm.prank(address(supplySchedule));
         kwenta.mint(dest, amount);
     }
 
@@ -726,8 +690,8 @@ contract VestingBase3Test is Test {
 
         // deploy proxy implementation
         vestingBase3Implementation = new VestingBase3({
-            _stakingRewards: address(stakingRewards),
-            _rewardEscrow: address(rewardEscrow),
+            _stakingRewards: address(stakingRewardsV2),
+            _rewardEscrow: address(rewardEscrowV2),
             _kwenta: address(kwenta)
         });
 
@@ -736,8 +700,8 @@ contract VestingBase3Test is Test {
         factory = new VestingFactoryBeacon({
             _kwenta: address(kwenta),
             _adminDAO: adminDAO,
-            _stakingRewards: address(stakingRewards),
-            _rewardEscrow: address(rewardEscrow),
+            _stakingRewards: address(stakingRewardsV2),
+            _rewardEscrow: address(rewardEscrowV2),
             _implementation: address(vestingBase3Implementation)
         });
 
