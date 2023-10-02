@@ -15,7 +15,7 @@ contract VestingUpgradeTest is Test {
     // contracts
     VestingFactoryBeacon public factory;
     VestingBase3 public vestingBase3Implementation;
-    VestingBase3 public vestingBase3V2;
+    VestingBase3 public vestingBase3V2Implementation;
     VestingBase3 public vestingBase3;
     Kwenta public kwenta;
     ISupplySchedule public supplySchedule;
@@ -40,7 +40,7 @@ contract VestingUpgradeTest is Test {
             startDate: block.timestamp
         });
         // deploy V2 implementation
-        vestingBase3V2 = new VestingBase3({
+        vestingBase3V2Implementation = new VestingBase3({
             _stakingRewards: address(STAKING_REWARDS_V2_PROXY),
             _rewardEscrow: address(REWARD_ESCROW_V2_PROXY),
             _kwenta: KWENTA
@@ -55,11 +55,11 @@ contract VestingUpgradeTest is Test {
     function testUpgradedImplementationAddress() public {
         // upgrade
         vm.prank(DAO);
-        factory.upgradeTo(address(vestingBase3V2));
-        assertEq(factory.implementation(), address(vestingBase3V2));
-        assertTrue(address(vestingBase3V2) != address(vestingBase3Implementation));
+        factory.upgradeTo(address(vestingBase3V2Implementation));
+        assertEq(factory.implementation(), address(vestingBase3V2Implementation));
+        assertTrue(address(vestingBase3V2Implementation) != address(vestingBase3Implementation));
 
-        assertEq(factory.implementation(), address(vestingBase3V2));
+        assertEq(factory.implementation(), address(vestingBase3V2Implementation));
     }
 
     /// @notice make sure the state did not change from the upgrade
@@ -74,9 +74,9 @@ contract VestingUpgradeTest is Test {
 
         // upgrade
         vm.prank(DAO);
-        factory.upgradeTo(address(vestingBase3V2));
-        assertEq(factory.implementation(), address(vestingBase3V2));
-        assertTrue(address(vestingBase3V2) != address(vestingBase3Implementation));
+        factory.upgradeTo(address(vestingBase3V2Implementation));
+        assertEq(factory.implementation(), address(vestingBase3V2Implementation));
+        assertTrue(address(vestingBase3V2Implementation) != address(vestingBase3Implementation));
 
         // check state did not change
         assertEq(vestingAmount, vestingBase3.vestingAmount());
