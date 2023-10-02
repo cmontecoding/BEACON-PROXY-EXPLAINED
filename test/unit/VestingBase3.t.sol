@@ -697,6 +697,25 @@ contract VestingBase3Test is DefaultStakingV2Setup {
         vestingBase3.withdrawClawedbackFunds();
     }
 
+    function testInitiateClawbackOnlyOwner() public {
+        goForward(26 weeks);
+
+        vm.expectRevert("UNAUTHORIZED");
+        vestingBase3.initiateClawback();
+    }
+
+    function testWithdrawClawedBackFundsOnlyOwner() public {
+        goForward(26 weeks);
+
+        vm.prank(adminDAO);
+        vestingBase3.initiateClawback();
+
+        goForward(2 weeks);
+
+        vm.expectRevert("UNAUTHORIZED");
+        vestingBase3.withdrawClawedbackFunds();
+    }
+
     /*//////////////////////////////////////////////////////////////
                             UTILS
     //////////////////////////////////////////////////////////////*/

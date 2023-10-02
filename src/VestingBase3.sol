@@ -361,7 +361,6 @@ contract VestingBase3 is Owned, Initializable {
 
     // TODO: add before/after clawback modifiers
     // TODO: add 2 week full reclaimability period
-    // TODO: test onlyOwner
 
     /// @notice Withdraws the clawed back funds to the owner.
     /// @dev Only the owner can call this function.
