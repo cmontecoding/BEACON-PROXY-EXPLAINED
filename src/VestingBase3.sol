@@ -256,12 +256,12 @@ contract VestingBase3 is Owned, Initializable {
     //////////////////////////////////////////////////////////////*/
 
     /// @notice approves operator on behalf of beneficiary
-    function approveOperator(address _operator, bool _approved) external payable onlyBeneficiaryThenOwnerAfterClawback {
+    function approveOperator(address _operator, bool _approved) external onlyBeneficiaryThenOwnerAfterClawback {
         STAKING_REWARDS.approveOperator(_operator, _approved);
     }
 
     /// @notice puts rewards in escrow on behalf of beneficiary
-    function harvestRewards() external payable onlyBeneficiary {
+    function harvestRewards() external onlyBeneficiary {
         _harvestRewards();
     }
 
@@ -271,17 +271,17 @@ contract VestingBase3 is Owned, Initializable {
     function transferAccruedRewards(
         uint256[] calldata _entryIDs,
         address _address
-    ) external payable onlyBeneficiary {
+    ) external onlyBeneficiary {
         REWARD_ESCROW.bulkTransferFrom(address(this), _address, _entryIDs);
     }
 
     /// @notice harvest rewards and stake them on behalf of beneficiary
-    function compoundRewards() external payable onlyBeneficiaryThenOwnerAfterClawback {
+    function compoundRewards() external onlyBeneficiaryThenOwnerAfterClawback {
         STAKING_REWARDS.compound();
     }
 
     /// @notice stakes escrowed $KWENTA
-    function stakeEscrowed() external payable onlyBeneficiaryThenOwnerAfterClawback {
+    function stakeEscrowed() external onlyBeneficiaryThenOwnerAfterClawback {
         _stakeEscrowed();
     }
 
@@ -291,7 +291,7 @@ contract VestingBase3 is Owned, Initializable {
     function vestEscrowed(
         uint256[] calldata _entryIDs,
         address _address
-    ) external payable onlyBeneficiary {
+    ) external onlyBeneficiary {
         // vest claimable $KWENTA which sends vested amount to this address
         /// @dev RewardEscrow emits Vested Event
         REWARD_ESCROW.vest(_entryIDs);
@@ -302,7 +302,7 @@ contract VestingBase3 is Owned, Initializable {
 
     /// @notice unstakes ALL available $KWENTA
     /// @param _address: address vested $KWENTA is sent to
-    function vest(address _address) external payable onlyBeneficiary {
+    function vest(address _address) external onlyBeneficiary {
         // get count of eligible tokens that can be vested
         uint256 amountAvailable = getAmountAvailable();
 
@@ -341,7 +341,7 @@ contract VestingBase3 is Owned, Initializable {
     /// @param _newBeneficiary: address for new beneficiary
     function transferBeneficiaryOwnershipTo(
         address _newBeneficiary
-    ) external payable onlyBeneficiary {
+    ) external onlyBeneficiary {
         beneficiary = _newBeneficiary;
     }
 
@@ -352,7 +352,7 @@ contract VestingBase3 is Owned, Initializable {
     /// @notice clawing back will unstake $KWENTA and return $KWENTA to the owner
     /// @dev can only be called by AdminDAO (i.e. owner)
     /// @dev does NOT include unclaimed KWENTA which is eligible for vesting
-    function initiateClawback() external payable onlyOwner {
+    function initiateClawback() external onlyOwner {
         // ensure only called once
         if (packageIsVoid()) revert CanOnlyClawBackOnce();
 
@@ -370,6 +370,7 @@ contract VestingBase3 is Owned, Initializable {
     }
 
     // TODO: add 2 week full reclaimability period
+    // TODO: remove payable modifiers
 
     /// @notice Withdraws the clawed back funds to the owner.
     /// @dev Only the owner can call this function.
