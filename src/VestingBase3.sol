@@ -96,11 +96,10 @@ contract VestingBase3 is Owned, Initializable {
         if (amountClawedBack > 0) {
             // only allow the owner access after clawback
             if (msg.sender != owner) revert("UNAUTHORIZED");
-        // only allow beneficiary before clawback
+            // only allow beneficiary before clawback
         } else if (msg.sender != beneficiary) revert NotBeneficiary();
         _;
     }
-
 
     /*//////////////////////////////////////////////////////////////
                                CONSTRUCTOR
@@ -259,7 +258,10 @@ contract VestingBase3 is Owned, Initializable {
     //////////////////////////////////////////////////////////////*/
 
     /// @notice approves operator on behalf of beneficiary
-    function approveOperator(address _operator, bool _approved) external onlyBeneficiaryThenOwnerAfterClawback {
+    function approveOperator(
+        address _operator,
+        bool _approved
+    ) external onlyBeneficiaryThenOwnerAfterClawback {
         STAKING_REWARDS.approveOperator(_operator, _approved);
     }
 
