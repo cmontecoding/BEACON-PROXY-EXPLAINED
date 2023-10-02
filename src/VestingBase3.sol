@@ -77,7 +77,7 @@ contract VestingBase3 is Owned, Initializable {
     error ClawbackNotInitiated();
 
     /*//////////////////////////////////////////////////////////////
-                             BENEFICIARY AUTH
+                             AUTH MODIFIERS
     //////////////////////////////////////////////////////////////*/
 
     // restricts function access to beneficiary address
