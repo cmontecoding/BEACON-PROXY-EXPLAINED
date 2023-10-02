@@ -2,9 +2,7 @@
 pragma solidity ^0.8.19;
 
 import {BeaconProxy} from "../../lib/openzeppelin-contracts/contracts/proxy/beacon/BeaconProxy.sol";
-import {Kwenta} from "../../lib/token/contracts/Kwenta.sol";
-import {RewardEscrow} from "../../lib/token/contracts/RewardEscrow.sol";
-import {StakingRewards} from "../../lib/token/contracts/StakingRewards.sol";
+import {IStakingRewardsV2} from "../../lib/token/contracts/interfaces/IStakingRewardsV2.sol";
 import {DefaultStakingV2Setup} from "lib/token/test/foundry/utils/setup/DefaultStakingV2Setup.t.sol";
 import {Test} from "../../lib/forge-std/src/Test.sol";
 import {VestingBase3} from "../../src/VestingBase3.sol";
@@ -15,8 +13,6 @@ import {console} from "../../lib/forge-std/src/console.sol";
 contract VestingBase3Test is DefaultStakingV2Setup {
     uint256 constant TEST_AMOUNT = 10_000 ether;
 
-    RewardEscrow public rewardEscrow;
-    StakingRewards public stakingRewards;
     VestingFactoryBeacon public factory;
     VestingBase3 public vestingBase3Implementation;
     VestingBase3 public vestingBase3;
