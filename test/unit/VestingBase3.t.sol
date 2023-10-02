@@ -174,7 +174,7 @@ contract VestingBase3Test is DefaultStakingV2Setup {
     /// @notice time remaining after 1 day passed and claw back
     /// @dev should be 0
     function testGetRemainingTime1DayPassedClawBack() public {
-        goForward(1 days);
+        goForward(2 weeks);
         vm.prank(adminDAO);
         vestingBase3.clawBackUnvestedKwenta();
         uint result = vestingBase3.getRemainingTime();
@@ -274,7 +274,7 @@ contract VestingBase3Test is DefaultStakingV2Setup {
     /// @notice amount unreleased with claw back
     /// @dev should be 0
     function testGetAmountUnreleasedClawBack() public {
-        goForward(1 days);
+        goForward(2 weeks);
         vm.prank(adminDAO);
         vestingBase3.clawBackUnvestedKwenta();
         uint result = vestingBase3.getAmountUnreleased();
@@ -294,7 +294,7 @@ contract VestingBase3Test is DefaultStakingV2Setup {
     /// @notice amount available after 1 day and then vested
     /// @dev should be 0
     function testGetAmountAvailable1Day() public {
-        goForward(1 days);
+        goForward(2 weeks);
         vm.prank(user1);
         vestingBase3.vest(user1);
         uint result = vestingBase3.getAmountAvailable();
@@ -319,12 +319,12 @@ contract VestingBase3Test is DefaultStakingV2Setup {
     /// @notice amount available after 1 week and then clawed back
     /// @dev should be 1 week available
     function testGetAmountAvailableClawBack() public {
-        goForward(1 weeks);
+        goForward(2 weeks);
         vm.prank(adminDAO);
         vestingBase3.clawBackUnvestedKwenta();
-        goForward(1 weeks);
+        goForward(2 weeks);
         uint result = vestingBase3.getAmountAvailable();
-        assertEq(result, (TEST_AMOUNT * 1 weeks) / 52 weeks);
+        assertEq(result, (TEST_AMOUNT * 2 weeks) / 52 weeks);
     }
 
     /// @notice amount available when clawed back immediately
@@ -405,6 +405,7 @@ contract VestingBase3Test is DefaultStakingV2Setup {
 
     /// @notice package was clawed back
     function testPackageIsVoidTrue() public {
+        goForward(2 weeks);
         vm.prank(adminDAO);
         vestingBase3.clawBackUnvestedKwenta();
         assertTrue(vestingBase3.packageIsVoid());
@@ -469,7 +470,7 @@ contract VestingBase3Test is DefaultStakingV2Setup {
     /// @notice fuzz vesting
     function testFuzzVesting(uint time) public {
         vm.assume(time <= 52 weeks);
-        vm.assume(time > 0);
+        vm.assume(time >= 2 weeks);
         goForward(time);
         vm.prank(user1);
         vestingBase3.vest(user1);
