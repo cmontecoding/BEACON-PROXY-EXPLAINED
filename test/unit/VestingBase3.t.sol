@@ -617,7 +617,7 @@ contract VestingBase3Test is DefaultStakingV2Setup {
     /// kwenta in the contract (by vesting to the contract)
     /// @dev this should not claw back the users vested amount
     function testCantClawBackIdleTokens() public {
-        goForward(1 days);
+        goForward(2 weeks);
         vm.prank(user1);
         vestingBase3.vest(address(vestingBase3));
         vm.prank(adminDAO);
