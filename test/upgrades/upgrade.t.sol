@@ -16,7 +16,7 @@ contract VestingUpgradeTest is Test {
     VestingFactoryBeacon public factory;
     VestingBase3 public vestingBase;
     VestingBase3 public vestingBase3V2;
-    VestingBase3 public proxy;
+    VestingBase3 public vestingBase3;
     Kwenta public kwenta;
     ISupplySchedule public supplySchedule;
 
@@ -65,12 +65,12 @@ contract VestingUpgradeTest is Test {
     /// @notice make sure the state did not change from the upgrade
     function testUpgrade() public {
         // record state prior to upgrade
-        uint vestingAmount = proxy.vestingAmount();
-        uint startDate = proxy.startDate(); 
-        uint duration = proxy.duration(); 
-        address beneficiary = proxy.beneficiary(); 
-        uint amountClaimed = proxy.amountClaimed(); 
-        uint amountClawedBack = proxy.amountClawedBack();     
+        uint vestingAmount = vestingBase3.vestingAmount();
+        uint startDate = vestingBase3.startDate(); 
+        uint duration = vestingBase3.duration(); 
+        address beneficiary = vestingBase3.beneficiary(); 
+        uint amountClaimed = vestingBase3.amountClaimed(); 
+        uint amountClawedBack = vestingBase3.amountClawedBack();     
 
         // upgrade
         vm.prank(DAO);
@@ -79,12 +79,12 @@ contract VestingUpgradeTest is Test {
         assertTrue(address(vestingBase3V2) != address(vestingBase));
 
         // check state did not change
-        assertEq(vestingAmount, proxy.vestingAmount());
-        assertEq(startDate, proxy.startDate());
-        assertEq(duration, proxy.duration());
-        assertEq(beneficiary, proxy.beneficiary());
-        assertEq(amountClaimed, proxy.amountClaimed());
-        assertEq(amountClawedBack, proxy.amountClawedBack());
+        assertEq(vestingAmount, vestingBase3.vestingAmount());
+        assertEq(startDate, vestingBase3.startDate());
+        assertEq(duration, vestingBase3.duration());
+        assertEq(beneficiary, vestingBase3.beneficiary());
+        assertEq(amountClaimed, vestingBase3.amountClaimed());
+        assertEq(amountClawedBack, vestingBase3.amountClawedBack());
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -194,6 +194,6 @@ contract VestingUpgradeTest is Test {
         });
 
         // set proxy internally
-        proxy = VestingBase3(factory.getVestingProxyAddresses(EOA)[0]);
+        vestingBase3 = VestingBase3(factory.getVestingProxyAddresses(EOA)[0]);
     }
 }
