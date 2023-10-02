@@ -407,11 +407,11 @@ contract VestingBase3Test is DefaultStakingV2Setup {
     // vest
 
     /// @notice vest after 1 day
-    function testVest1Day() public {
-        goForward(1 days);
+    function testVest2Weeks() public {
+        goForward(2 weeks);
         vm.prank(user1);
         vestingBase3.vest(user1);
-        uint result = (TEST_AMOUNT * 1 days) / 52 weeks;
+        uint result = (TEST_AMOUNT * 2 weeks) / 52 weeks;
         uint balance = kwenta.balanceOf(user1);
         assertEq(result, balance);
     }
