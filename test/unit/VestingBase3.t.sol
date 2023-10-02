@@ -472,8 +472,8 @@ contract VestingBase3Test is DefaultStakingV2Setup {
         assertEq(result, balance);
     }
 
-    /// @notice vest after 1 day but the start date was 2 weeks ago
-    /// @dev should be 2 weeks + 1 days worth
+    /// @notice vest after 1 day but the start date was 4 weeks ago
+    /// @dev should be 4 weeks + 1 days worth
     function testVestWithEarlyStartDate() public {
         // go forward an arbitrary amount
         goForward(4 weeks);
@@ -485,10 +485,10 @@ contract VestingBase3Test is DefaultStakingV2Setup {
             startDate: block.timestamp - 2 weeks
         });
 
-        goForward(1 days);
+        goForward(2 weeks + 1 days);
         vm.prank(user1);
         vestingBase3.vest(user1);
-        uint result = (TEST_AMOUNT * (2 weeks + 1 days)) / 52 weeks;
+        uint result = (TEST_AMOUNT * (4 weeks + 1 days)) / 52 weeks;
         uint balance = kwenta.balanceOf(user1);
         assertEq(result, balance);
     }
