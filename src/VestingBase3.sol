@@ -28,7 +28,9 @@ contract VestingBase3 is Owned, Initializable {
     /// @notice Kwenta's RewardEscrow contract
     IRewardEscrowV2 private immutable REWARD_ESCROW;
 
-    // PACKAGE DETAILS ////////////////////////////////////
+    /*//////////////////////////////////////////////////////////////
+                            PACKAGE DETAILS
+    //////////////////////////////////////////////////////////////*/
 
     /// @notice total amount of $KWENTA token in package
     uint256 public vestingAmount;
