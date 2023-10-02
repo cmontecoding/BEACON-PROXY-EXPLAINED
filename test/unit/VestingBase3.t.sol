@@ -123,7 +123,7 @@ contract VestingBase3Test is DefaultStakingV2Setup {
         vestingBase3.vest(user1);
         goForward(3 weeks);
         vm.prank(adminDAO);
-        vestingBase3.clawBackUnvestedKwenta();
+        vestingBase3.initiateClawback();
         (
             uint released,
             uint claimed,
@@ -176,7 +176,7 @@ contract VestingBase3Test is DefaultStakingV2Setup {
     function testGetRemainingTime1DayPassedClawBack() public {
         goForward(2 weeks);
         vm.prank(adminDAO);
-        vestingBase3.clawBackUnvestedKwenta();
+        vestingBase3.initiateClawback();
         uint result = vestingBase3.getRemainingTime();
         assertEq(result, 0);
     }
@@ -202,7 +202,7 @@ contract VestingBase3Test is DefaultStakingV2Setup {
     function testGetRemainingTimePackageEndedClawBack() public {
         goForward(50 weeks);
         vm.prank(adminDAO);
-        vestingBase3.clawBackUnvestedKwenta();
+        vestingBase3.initiateClawback();
         goForward(10 weeks);
         uint result = vestingBase3.getRemainingTime();
         assertEq(result, 0);
@@ -276,7 +276,7 @@ contract VestingBase3Test is DefaultStakingV2Setup {
     function testGetAmountUnreleasedClawBack() public {
         goForward(2 weeks);
         vm.prank(adminDAO);
-        vestingBase3.clawBackUnvestedKwenta();
+        vestingBase3.initiateClawback();
         uint result = vestingBase3.getAmountUnreleased();
         assertEq(result, 0);
     }
@@ -321,7 +321,7 @@ contract VestingBase3Test is DefaultStakingV2Setup {
     function testGetAmountAvailableClawBack() public {
         goForward(2 weeks);
         vm.prank(adminDAO);
-        vestingBase3.clawBackUnvestedKwenta();
+        vestingBase3.initiateClawback();
         goForward(2 weeks);
         uint result = vestingBase3.getAmountAvailable();
         assertEq(result, (TEST_AMOUNT * 2 weeks) / 52 weeks);
@@ -331,7 +331,7 @@ contract VestingBase3Test is DefaultStakingV2Setup {
     /// @dev should be 0
     function testGetAmountAvailableClawBackImmediately() public {
         vm.prank(adminDAO);
-        vestingBase3.clawBackUnvestedKwenta();
+        vestingBase3.initiateClawback();
         uint result = vestingBase3.getAmountAvailable();
         assertEq(result, 0);
     }
@@ -385,7 +385,7 @@ contract VestingBase3Test is DefaultStakingV2Setup {
         vestingBase3.vest(user1);
         goForward(timeBeforeClaw);
         vm.prank(adminDAO);
-        vestingBase3.clawBackUnvestedKwenta();
+        vestingBase3.initiateClawback();
 
         uint available = vestingBase3.getAmountAvailable();
         uint claimed = (TEST_AMOUNT * (timeBeforeVest)) / 52 weeks;
@@ -407,13 +407,13 @@ contract VestingBase3Test is DefaultStakingV2Setup {
     function testPackageIsVoidTrue() public {
         goForward(2 weeks);
         vm.prank(adminDAO);
-        vestingBase3.clawBackUnvestedKwenta();
+        vestingBase3.initiateClawback();
         assertTrue(vestingBase3.packageIsVoid());
     }
 
     // vest
 
-    /// @notice vest after 1 day
+    /// @notice vest after 2 weeks
     function testVest2Weeks() public {
         goForward(2 weeks);
         vm.prank(user1);
@@ -593,12 +593,12 @@ contract VestingBase3Test is DefaultStakingV2Setup {
     function testClawBackTwice() public {
         goForward(2 weeks);
         vm.prank(adminDAO);
-        vestingBase3.clawBackUnvestedKwenta();
+        vestingBase3.initiateClawback();
         vm.expectRevert(
             abi.encodeWithSelector(VestingBase3.CanOnlyClawBackOnce.selector)
         );
         vm.prank(adminDAO);
-        vestingBase3.clawBackUnvestedKwenta();
+        vestingBase3.initiateClawback();
     }
 
     /// @notice claw back when everything has been released - fail
@@ -608,7 +608,20 @@ contract VestingBase3Test is DefaultStakingV2Setup {
             abi.encodeWithSelector(VestingBase3.AllTokensEligible.selector)
         );
         vm.prank(adminDAO);
-        vestingBase3.clawBackUnvestedKwenta();
+        vestingBase3.initiateClawback();
+    }
+
+    /// @notice test claw back
+    function testClawBack() public {
+        goForward(26 weeks);
+        vm.prank(adminDAO);
+        vestingBase3.initiateClawback();
+        uint result = TEST_AMOUNT / 2;
+        assertEq(0, kwenta.balanceOf(adminDAO));
+
+        vm.prank(adminDAO);
+        vestingBase3.withdrawClawedbackFunds();
+        assertEq(result, kwenta.balanceOf(adminDAO));
     }
 
     /// @notice fuzz claw back
@@ -616,10 +629,17 @@ contract VestingBase3Test is DefaultStakingV2Setup {
         vm.assume(time < 52 weeks);
         goForward(time);
         vm.prank(adminDAO);
-        vestingBase3.clawBackUnvestedKwenta();
+        vestingBase3.initiateClawback();
         uint result = TEST_AMOUNT - vestingBase3.getAmountReleased();
-        uint balance = kwenta.balanceOf(adminDAO);
-        assertEq(result, balance);
+        assertEq(0, kwenta.balanceOf(adminDAO));
+
+        if (time < 2 weeks) {
+            goForward(2 weeks - time);
+        }
+
+        vm.prank(adminDAO);
+        vestingBase3.withdrawClawedbackFunds();
+        assertEq(result, kwenta.balanceOf(adminDAO));
     }
 
     /// @notice test claw back when user accidentally leaves
@@ -630,10 +650,35 @@ contract VestingBase3Test is DefaultStakingV2Setup {
         vm.prank(user1);
         vestingBase3.vest(address(vestingBase3));
         vm.prank(adminDAO);
-        vestingBase3.clawBackUnvestedKwenta();
+        vestingBase3.initiateClawback();
         uint result = TEST_AMOUNT - vestingBase3.getAmountReleased();
-        uint balance = kwenta.balanceOf(adminDAO);
-        assertEq(result, balance);
+        assertEq(0, kwenta.balanceOf(adminDAO));
+
+        vm.prank(adminDAO);
+        vestingBase3.withdrawClawedbackFunds();
+        assertEq(result, kwenta.balanceOf(adminDAO));
+    }
+
+    function testCannotWithdrawClawedBackFundsBeforeInitiating() public {
+        vm.expectRevert(VestingBase3.ClawbackNotInitiated.selector);
+        vm.prank(adminDAO);
+        vestingBase3.withdrawClawedbackFunds();
+    }
+
+    function testCannotWithdrawClawedBackFundsTwice() public {
+        goForward(26 weeks);
+        vm.prank(adminDAO);
+        vestingBase3.initiateClawback();
+        uint result = TEST_AMOUNT - vestingBase3.getAmountReleased();
+        assertEq(0, kwenta.balanceOf(adminDAO));
+
+        vm.prank(adminDAO);
+        vestingBase3.withdrawClawedbackFunds();
+        assertEq(result, kwenta.balanceOf(adminDAO));
+
+        vm.expectRevert(VestingBase3.CanOnlyClawBackOnce.selector);
+        vm.prank(adminDAO);
+        vestingBase3.initiateClawback();
     }
 
     /*//////////////////////////////////////////////////////////////

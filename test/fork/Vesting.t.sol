@@ -452,7 +452,7 @@ contract VestingTest is Test {
 
         // attempt to deploy vestingBase3 w/ params of differing lengths
         vm.prank(EOA);
-        vestingBase3.clawBackUnvestedKwenta();
+        vestingBase3.initiateClawback();
     }
 
     /**
@@ -686,7 +686,7 @@ contract VestingTest is Test {
     function testClawBackUnvestedKwenta() public {
         vm.prank(DAO);
         vm.warp(block.timestamp + 2 weeks);
-        vestingBase3.clawBackUnvestedKwenta();
+        vestingBase3.initiateClawback();
         assertEq(
             vestingBase3.amountClawedBack(),
             TEST_AMOUNT - ((TEST_AMOUNT * 2 weeks) / ONE_YEAR)
@@ -700,7 +700,7 @@ contract VestingTest is Test {
         vm.assume(time > 2 weeks);
         vm.assume(time < 52 weeks);
         vm.warp(block.timestamp + time);
-        vestingBase3.clawBackUnvestedKwenta();
+        vestingBase3.initiateClawback();
         assertEq(
             vestingBase3.amountClawedBack(),
             TEST_AMOUNT - ((TEST_AMOUNT * time) / ONE_YEAR)
@@ -714,7 +714,7 @@ contract VestingTest is Test {
         vm.assume(time > 2 weeks);
         vm.assume(time < 52 weeks);
         vm.warp(block.timestamp + time);
-        vestingBase3.clawBackUnvestedKwenta();
+        vestingBase3.initiateClawback();
         assertEq(
             vestingBase3.amountClawedBack(),
             TEST_AMOUNT - ((TEST_AMOUNT * time) / ONE_YEAR)
@@ -733,7 +733,7 @@ contract VestingTest is Test {
             abi.encodeWithSelector(VestingBase3.AllTokensEligible.selector)
         );
         vm.prank(DAO);
-        vestingBase3.clawBackUnvestedKwenta();
+        vestingBase3.initiateClawback();
     }
 
     /// @notice vest immediately after another vest - should fail
@@ -752,12 +752,12 @@ contract VestingTest is Test {
     function testCannotClawBackTwice() public {
         vm.warp(block.timestamp + 20 weeks);
         vm.prank(DAO);
-        vestingBase3.clawBackUnvestedKwenta();
+        vestingBase3.initiateClawback();
         vm.expectRevert(
             abi.encodeWithSelector(VestingBase3.CanOnlyClawBackOnce.selector)
         );
         vm.prank(DAO);
-        vestingBase3.clawBackUnvestedKwenta();
+        vestingBase3.initiateClawback();
     }
 
     /**
@@ -790,7 +790,7 @@ contract VestingTest is Test {
 
         // owner claws back remaining week(s)
         vm.prank(DAO);
-        vestingBase3.clawBackUnvestedKwenta();
+        vestingBase3.initiateClawback();
 
         // skip to a "far" weeks worth of time
         vm.warp(block.timestamp + ONE_YEAR);
@@ -824,7 +824,7 @@ contract VestingTest is Test {
 
         // owner claws back remaining week(s)
         vm.prank(DAO);
-        vestingBase3.clawBackUnvestedKwenta();
+        vestingBase3.initiateClawback();
 
         // skip to a "far" weeks worth of time
         vm.warp(block.timestamp + ONE_YEAR);
