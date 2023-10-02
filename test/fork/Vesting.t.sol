@@ -382,14 +382,14 @@ contract VestingTest is Test {
 
     function testApproveOperator() public {
         vm.expectEmit(true, true, true, true);
-        emit OperatorApproved(address(3), EOA, true);
+        emit OperatorApproved(address(vestingBase3), EOA, true);
         vm.prank(EOA);
         vestingBase3.approveOperator(EOA, true);
     }
 
     function testApproveOperatorFalse() public {
         vm.expectEmit(true, true, true, true);
-        emit OperatorApproved(address(3), EOA, false);
+        emit OperatorApproved(address(vestingBase3), EOA, false);
         vm.prank(EOA);
         vestingBase3.approveOperator(EOA, false);
     }
