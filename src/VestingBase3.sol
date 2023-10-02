@@ -89,6 +89,16 @@ contract VestingBase3 is Owned, Initializable {
         _;
     }
 
+    modifier onlyBeneficiaryThenOwnerAfterClawback() {
+        if (amountClawedBack > 0) {
+            // only allow the owner access after clawback
+            if (msg.sender != owner) require(msg.sender == owner, "UNAUTHORIZED");
+        // only allow beneficiary before clawback
+        } else if (msg.sender != beneficiary) revert NotBeneficiary();
+        _;
+    }
+
+
     /*//////////////////////////////////////////////////////////////
                                CONSTRUCTOR
     //////////////////////////////////////////////////////////////*/
@@ -246,7 +256,7 @@ contract VestingBase3 is Owned, Initializable {
     //////////////////////////////////////////////////////////////*/
 
     /// @notice approves operator on behalf of beneficiary
-    function approveOperator(address _operator, bool _approved) external payable onlyBeneficiary {
+    function approveOperator(address _operator, bool _approved) external payable onlyBeneficiaryThenOwnerAfterClawback {
         STAKING_REWARDS.approveOperator(_operator, _approved);
     }
 
@@ -266,12 +276,12 @@ contract VestingBase3 is Owned, Initializable {
     }
 
     /// @notice harvest rewards and stake them on behalf of beneficiary
-    function compoundRewards() external payable onlyBeneficiary {
+    function compoundRewards() external payable onlyBeneficiaryThenOwnerAfterClawback {
         STAKING_REWARDS.compound();
     }
 
     /// @notice stakes escrowed $KWENTA
-    function stakeEscrowed() external payable onlyBeneficiary {
+    function stakeEscrowed() external payable onlyBeneficiaryThenOwnerAfterClawback {
         _stakeEscrowed();
     }
 
@@ -359,7 +369,6 @@ contract VestingBase3 is Owned, Initializable {
         amountClawedBack = outstanding;
     }
 
-    // TODO: add before/after clawback modifiers
     // TODO: add 2 week full reclaimability period
 
     /// @notice Withdraws the clawed back funds to the owner.
