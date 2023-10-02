@@ -17,8 +17,8 @@ contract VestingBase3Test is Test {
     RewardEscrow public rewardEscrow;
     StakingRewards public stakingRewards;
     VestingFactoryBeacon public factory;
-    VestingBase3 public vestingBase;
-    VestingBase3 public proxy;
+    VestingBase3 public vestingBase3Implementation;
+    VestingBase3 public vestingBase3;
     Kwenta public kwenta;
     address public user1;
     address public user2;
@@ -67,27 +67,27 @@ contract VestingBase3Test is Test {
 
     /// @notice make sure VestingBase was initialized correctly
     function testSetUp() public {
-        assertEq(proxy.owner(), adminDAO);
-        assertEq(proxy.beneficiary(), user1);
-        assertEq(proxy.vestingAmount(), TEST_AMOUNT);
-        assertEq(proxy.startDate(), block.timestamp);
-        assertEq(proxy.duration(), 52 weeks);
-        assertEq(proxy.amountClaimed(), 0);
+        assertEq(vestingBase3.owner(), adminDAO);
+        assertEq(vestingBase3.beneficiary(), user1);
+        assertEq(vestingBase3.vestingAmount(), TEST_AMOUNT);
+        assertEq(vestingBase3.startDate(), block.timestamp);
+        assertEq(vestingBase3.duration(), 52 weeks);
+        assertEq(vestingBase3.amountClaimed(), 0);
     }
 
     /// @notice make sure intialize can't be called on VestingBase
     function testInitializer() public {
-        assertEq(vestingBase.owner(), address(0));
+        assertEq(vestingBase3Implementation.owner(), address(0));
         
         mintKwentaTo(user2, 1);
         vm.startPrank(user2);
-        kwenta.transfer(address(vestingBase), 1);
+        kwenta.transfer(address(vestingBase3Implementation), 1);
         vm.expectRevert("Initializable: contract is already initialized");
-        vestingBase.initialize(user2, user2, block.timestamp, 1, 0);
+        vestingBase3Implementation.initialize(user2, user2, block.timestamp, 1, 0);
         vm.stopPrank();
 
-        assertEq(vestingBase.owner(), address(0));
-        assertEq(proxy.owner(), adminDAO);
+        assertEq(vestingBase3Implementation.owner(), address(0));
+        assertEq(vestingBase3.owner(), adminDAO);
     }
 
     // getPackageStatus
@@ -102,7 +102,7 @@ contract VestingBase3Test is Test {
             uint unreleased,
             uint clawed,
             uint remainingTime
-        ) = proxy.getPackageStatus();
+        ) = vestingBase3.getPackageStatus();
         assertEq(released, (TEST_AMOUNT * 1 days) / 52 weeks);
         assertEq(claimed, 0);
         assertEq(available, (TEST_AMOUNT * 1 days) / 52 weeks);
@@ -115,7 +115,7 @@ contract VestingBase3Test is Test {
     function testGetPackageStatusAfter5weeks() public {
         goForward(2 weeks);
         vm.prank(user1);
-        proxy.vest(user1);
+        vestingBase3.vest(user1);
         goForward(3 weeks);
         (
             uint released,
@@ -124,7 +124,7 @@ contract VestingBase3Test is Test {
             uint unreleased,
             uint clawed,
             uint remainingTime
-        ) = proxy.getPackageStatus();
+        ) = vestingBase3.getPackageStatus();
         assertEq(released, (TEST_AMOUNT * 5 weeks) / 52 weeks);
         assertEq(claimed, (TEST_AMOUNT * 2 weeks) / 52 weeks);
         assertEq(
@@ -143,10 +143,10 @@ contract VestingBase3Test is Test {
     function testGetPackageStatusAfterClawBack() public {
         goForward(2 weeks);
         vm.prank(user1);
-        proxy.vest(user1);
+        vestingBase3.vest(user1);
         goForward(3 weeks);
         vm.prank(adminDAO);
-        proxy.clawBackUnvestedKwenta();
+        vestingBase3.clawBackUnvestedKwenta();
         (
             uint released,
             uint claimed,
@@ -154,7 +154,7 @@ contract VestingBase3Test is Test {
             uint unreleased,
             uint clawed,
             uint remainingTime
-        ) = proxy.getPackageStatus();
+        ) = vestingBase3.getPackageStatus();
         assertEq(released, (TEST_AMOUNT * 5 weeks) / 52 weeks);
         assertEq(claimed, (TEST_AMOUNT * 2 weeks) / 52 weeks);
         assertEq(
@@ -162,7 +162,7 @@ contract VestingBase3Test is Test {
             TEST_AMOUNT - ((TEST_AMOUNT * 49 weeks) / 52 weeks)
         );
         assertEq(unreleased, 0);
-        assertEq(clawed, proxy.amountClawedBack());
+        assertEq(clawed, vestingBase3.amountClawedBack());
         assertEq(remainingTime, 0);
     }
 
@@ -176,7 +176,7 @@ contract VestingBase3Test is Test {
             uint unreleased,
             uint clawed,
             uint remainingTime
-        ) = proxy.getPackageStatus();
+        ) = vestingBase3.getPackageStatus();
         assertEq(released, TEST_AMOUNT);
         assertEq(claimed, 0);
         assertEq(available, TEST_AMOUNT);
@@ -190,7 +190,7 @@ contract VestingBase3Test is Test {
     /// @notice time remaining after 1 day passed
     function testGetRemainingTime1DayPassed() public {
         goForward(1 days);
-        uint result = proxy.getRemainingTime();
+        uint result = vestingBase3.getRemainingTime();
         assertEq(result, 52 weeks - 1 days);
     }
 
@@ -199,8 +199,8 @@ contract VestingBase3Test is Test {
     function testGetRemainingTime1DayPassedClawBack() public {
         goForward(1 days);
         vm.prank(adminDAO);
-        proxy.clawBackUnvestedKwenta();
-        uint result = proxy.getRemainingTime();
+        vestingBase3.clawBackUnvestedKwenta();
+        uint result = vestingBase3.getRemainingTime();
         assertEq(result, 0);
     }
 
@@ -208,7 +208,7 @@ contract VestingBase3Test is Test {
     /// @dev should be 0
     function testGetRemainingTime52WeeksPassed() public {
         goForward(52 weeks);
-        uint result = proxy.getRemainingTime();
+        uint result = vestingBase3.getRemainingTime();
         assertEq(result, 0);
     }
 
@@ -216,7 +216,7 @@ contract VestingBase3Test is Test {
     /// @dev should be 0
     function testGetRemainingTimePackageEnded() public {
         goForward(53 weeks);
-        uint result = proxy.getRemainingTime();
+        uint result = vestingBase3.getRemainingTime();
         assertEq(result, 0);
     }
 
@@ -225,9 +225,9 @@ contract VestingBase3Test is Test {
     function testGetRemainingTimePackageEndedClawBack() public {
         goForward(50 weeks);
         vm.prank(adminDAO);
-        proxy.clawBackUnvestedKwenta();
+        vestingBase3.clawBackUnvestedKwenta();
         goForward(10 weeks);
-        uint result = proxy.getRemainingTime();
+        uint result = vestingBase3.getRemainingTime();
         assertEq(result, 0);
     }
 
@@ -235,7 +235,7 @@ contract VestingBase3Test is Test {
     function testGetRemainingTimeFuzz(uint time) public {
         vm.assume(time < 52 weeks);
         goForward(time);
-        uint result = proxy.getRemainingTime();
+        uint result = vestingBase3.getRemainingTime();
         assertEq(result, 52 weeks - time);
     }
 
@@ -244,13 +244,13 @@ contract VestingBase3Test is Test {
     /// @notice amount released after 1 day
     function testGetAmountReleased1Day() public {
         goForward(1 days);
-        uint result = proxy.getAmountReleased();
+        uint result = vestingBase3.getAmountReleased();
         assertEq(result, (TEST_AMOUNT * 1 days) / 52 weeks);
     }
 
     /// @notice amount released initially
     function testGetAmountReleasedInitially() public {
-        uint result = proxy.getAmountReleased();
+        uint result = vestingBase3.getAmountReleased();
         assertEq(result, 0);
     }
 
@@ -258,7 +258,7 @@ contract VestingBase3Test is Test {
     /// @dev should be the vestingAmount
     function testGetAmountReleasedVestingComplete() public {
         goForward(1 days + 52 weeks);
-        uint result = proxy.getAmountReleased();
+        uint result = vestingBase3.getAmountReleased();
         assertEq(result, TEST_AMOUNT);
     }
 
@@ -266,7 +266,7 @@ contract VestingBase3Test is Test {
     function testFuzzGetAmountReleased(uint time) public {
         vm.assume(time <= 52 weeks);
         goForward(time);
-        uint result = proxy.getAmountReleased();
+        uint result = vestingBase3.getAmountReleased();
         assertEq(result, (TEST_AMOUNT * time) / 52 weeks);
     }
 
@@ -275,14 +275,14 @@ contract VestingBase3Test is Test {
     /// @notice amount unreleased after 1 day
     function testGetAmountUnreleased1Day() public {
         goForward(1 days);
-        uint result = proxy.getAmountUnreleased();
+        uint result = vestingBase3.getAmountUnreleased();
         assertEq(result, TEST_AMOUNT - ((TEST_AMOUNT * 1 days) / 52 weeks));
     }
 
     /// @notice amount unreleased initially
     /// @dev should be the whole package
     function testGetAmountUnreleasedInitially() public {
-        uint result = proxy.getAmountUnreleased();
+        uint result = vestingBase3.getAmountUnreleased();
         assertEq(result, TEST_AMOUNT);
     }
 
@@ -290,7 +290,7 @@ contract VestingBase3Test is Test {
     /// @dev should be 0
     function testGetAmountUnreleasedVestingComplete() public {
         goForward(1 days + 52 weeks);
-        uint result = proxy.getAmountUnreleased();
+        uint result = vestingBase3.getAmountUnreleased();
         assertEq(result, 0);
     }
 
@@ -299,8 +299,8 @@ contract VestingBase3Test is Test {
     function testGetAmountUnreleasedClawBack() public {
         goForward(1 days);
         vm.prank(adminDAO);
-        proxy.clawBackUnvestedKwenta();
-        uint result = proxy.getAmountUnreleased();
+        vestingBase3.clawBackUnvestedKwenta();
+        uint result = vestingBase3.getAmountUnreleased();
         assertEq(result, 0);
     }
 
@@ -308,7 +308,7 @@ contract VestingBase3Test is Test {
     function testFuzzGetAmountUnreleased(uint time) public {
         vm.assume(time <= 52 weeks);
         goForward(time);
-        uint result = proxy.getAmountUnreleased();
+        uint result = vestingBase3.getAmountUnreleased();
         assertEq(result, TEST_AMOUNT - ((TEST_AMOUNT * time) / 52 weeks));
     }
 
@@ -319,8 +319,8 @@ contract VestingBase3Test is Test {
     function testGetAmountAvailable1Day() public {
         goForward(1 days);
         vm.prank(user1);
-        proxy.vest(user1);
-        uint result = proxy.getAmountAvailable();
+        vestingBase3.vest(user1);
+        uint result = vestingBase3.getAmountAvailable();
         assertEq(result, 0);
     }
 
@@ -329,10 +329,10 @@ contract VestingBase3Test is Test {
     function testGetAmountAvailable2Weeks() public {
         goForward(1 weeks);
         vm.prank(user1);
-        proxy.vest(user1);
+        vestingBase3.vest(user1);
         goForward(1 weeks);
 
-        uint result = proxy.getAmountAvailable();
+        uint result = vestingBase3.getAmountAvailable();
         assertEq(result, (TEST_AMOUNT * 1 weeks) / 52 weeks);
         uint balanceResult = (TEST_AMOUNT * 1 weeks) / 52 weeks;
         uint balance = kwenta.balanceOf(user1);
@@ -344,9 +344,9 @@ contract VestingBase3Test is Test {
     function testGetAmountAvailableClawBack() public {
         goForward(1 weeks);
         vm.prank(adminDAO);
-        proxy.clawBackUnvestedKwenta();
+        vestingBase3.clawBackUnvestedKwenta();
         goForward(1 weeks);
-        uint result = proxy.getAmountAvailable();
+        uint result = vestingBase3.getAmountAvailable();
         assertEq(result, (TEST_AMOUNT * 1 weeks) / 52 weeks);
     }
 
@@ -354,8 +354,8 @@ contract VestingBase3Test is Test {
     /// @dev should be 0
     function testGetAmountAvailableClawBackImmediately() public {
         vm.prank(adminDAO);
-        proxy.clawBackUnvestedKwenta();
-        uint result = proxy.getAmountAvailable();
+        vestingBase3.clawBackUnvestedKwenta();
+        uint result = vestingBase3.getAmountAvailable();
         assertEq(result, 0);
     }
 
@@ -373,12 +373,12 @@ contract VestingBase3Test is Test {
 
         goForward(timeBeforeVest);
         vm.prank(user1);
-        proxy.vest(user1);
+        vestingBase3.vest(user1);
         goForward(timeAfterVest);
 
-        uint available = proxy.getAmountAvailable();
+        uint available = vestingBase3.getAmountAvailable();
         uint claimed = (TEST_AMOUNT * (timeBeforeVest)) / 52 weeks;
-        uint released = proxy.getAmountReleased();
+        uint released = vestingBase3.getAmountReleased();
         assertEq(available, released - claimed);
 
         uint balance = kwenta.balanceOf(user1);
@@ -399,14 +399,14 @@ contract VestingBase3Test is Test {
 
         goForward(timeBeforeVest);
         vm.prank(user1);
-        proxy.vest(user1);
+        vestingBase3.vest(user1);
         goForward(timeBeforeClaw);
         vm.prank(adminDAO);
-        proxy.clawBackUnvestedKwenta();
+        vestingBase3.clawBackUnvestedKwenta();
 
-        uint available = proxy.getAmountAvailable();
+        uint available = vestingBase3.getAmountAvailable();
         uint claimed = (TEST_AMOUNT * (timeBeforeVest)) / 52 weeks;
-        uint clawed = TEST_AMOUNT - proxy.getAmountReleased();
+        uint clawed = TEST_AMOUNT - vestingBase3.getAmountReleased();
         assertEq(available, TEST_AMOUNT - clawed - claimed);
 
         uint balance = kwenta.balanceOf(user1);
@@ -417,14 +417,14 @@ contract VestingBase3Test is Test {
 
     /// @notice package was NOT clawed back
     function testPackageIsVoidFalse() public {
-        assertFalse(proxy.packageIsVoid());
+        assertFalse(vestingBase3.packageIsVoid());
     }
 
     /// @notice package was clawed back
     function testPackageIsVoidTrue() public {
         vm.prank(adminDAO);
-        proxy.clawBackUnvestedKwenta();
-        assertTrue(proxy.packageIsVoid());
+        vestingBase3.clawBackUnvestedKwenta();
+        assertTrue(vestingBase3.packageIsVoid());
     }
 
     // vest
@@ -433,7 +433,7 @@ contract VestingBase3Test is Test {
     function testVest1Day() public {
         goForward(1 days);
         vm.prank(user1);
-        proxy.vest(user1);
+        vestingBase3.vest(user1);
         uint result = (TEST_AMOUNT * 1 days) / 52 weeks;
         uint balance = kwenta.balanceOf(user1);
         assertEq(result, balance);
@@ -445,7 +445,7 @@ contract VestingBase3Test is Test {
         vm.expectRevert(
             abi.encodeWithSelector(VestingBase3.NoEligibleTokens.selector)
         );
-        proxy.vest(user1);
+        vestingBase3.vest(user1);
     }
 
     /// @notice vest after package is over
@@ -453,7 +453,7 @@ contract VestingBase3Test is Test {
     function testVestWhenPackageOver() public {
         goForward(1 days + 52 weeks);
         vm.prank(user1);
-        proxy.vest(user1);
+        vestingBase3.vest(user1);
         uint result = TEST_AMOUNT;
         uint balance = kwenta.balanceOf(user1);
         assertEq(result, balance);
@@ -463,21 +463,21 @@ contract VestingBase3Test is Test {
     function testVestMultipleTimes() public {
         goForward(10 weeks);
         vm.prank(user1);
-        proxy.vest(user1);
+        vestingBase3.vest(user1);
         uint result = (TEST_AMOUNT * 10 weeks) / 52 weeks;
         uint balance = kwenta.balanceOf(user1);
         assertEq(result, balance);
 
         goForward(10 weeks);
         vm.prank(user1);
-        proxy.vest(user1);
+        vestingBase3.vest(user1);
         uint result2 = (TEST_AMOUNT * 20 weeks) / 52 weeks;
         uint balance2 = kwenta.balanceOf(user1);
         assertEq(result2, balance2);
 
         goForward(10 weeks);
         vm.prank(user1);
-        proxy.vest(user1);
+        vestingBase3.vest(user1);
         uint result3 = (TEST_AMOUNT * 30 weeks) / 52 weeks;
         uint balance3 = kwenta.balanceOf(user1);
         assertEq(result3, balance3);
@@ -489,7 +489,7 @@ contract VestingBase3Test is Test {
         vm.assume(time > 0);
         goForward(time);
         vm.prank(user1);
-        proxy.vest(user1);
+        vestingBase3.vest(user1);
         uint result = (TEST_AMOUNT * time) / 52 weeks;
         uint balance = kwenta.balanceOf(user1);
         assertEq(result, balance);
@@ -510,7 +510,7 @@ contract VestingBase3Test is Test {
 
         goForward(1 days);
         vm.prank(user1);
-        proxy.vest(user1);
+        vestingBase3.vest(user1);
         uint result = (TEST_AMOUNT * (2 weeks + 1 days)) / 52 weeks;
         uint balance = kwenta.balanceOf(user1);
         assertEq(result, balance);
@@ -530,7 +530,7 @@ contract VestingBase3Test is Test {
         });
 
         vm.prank(user1);
-        proxy.vest(user1);
+        vestingBase3.vest(user1);
         uint result = TEST_AMOUNT;
         uint balance = kwenta.balanceOf(user1);
         assertEq(result, balance);
@@ -553,7 +553,7 @@ contract VestingBase3Test is Test {
         });
 
         vm.prank(user1);
-        proxy.vest(user1);
+        vestingBase3.vest(user1);
         uint result = (TEST_AMOUNT * startedEarlyBy) / 52 weeks;
         uint balance = kwenta.balanceOf(user1);
         assertEq(result, balance);
@@ -565,17 +565,17 @@ contract VestingBase3Test is Test {
     function testVestAnyDust() public {
         goForward(1 days);
         vm.prank(user1);
-        proxy.vest(address(proxy));
+        vestingBase3.vest(address(vestingBase3));
         /// @dev proxy should have the 1 days worth of vest
         uint result = (TEST_AMOUNT * 1 days) / 52 weeks;
-        uint balance = kwenta.balanceOf(address(proxy));
+        uint balance = kwenta.balanceOf(address(vestingBase3));
         assertEq(result, balance);
 
         /// @dev user should get all the tokens after
         /// vesting again (2 days worth)
         goForward(1 days);
         vm.prank(user1);
-        proxy.vest(user1);
+        vestingBase3.vest(user1);
         uint result2 = (TEST_AMOUNT * 2 days) / 52 weeks;
         uint balance2 = kwenta.balanceOf(user1);
         assertEq(result2, balance2);
@@ -587,15 +587,15 @@ contract VestingBase3Test is Test {
     function testTransferBeneficiaryOwnership() public {
         goForward(1 days);
         vm.prank(user1);
-        proxy.transferBeneficiaryOwnershipTo(user2);
+        vestingBase3.transferBeneficiaryOwnershipTo(user2);
         vm.prank(user2);
-        proxy.vest(user2);
+        vestingBase3.vest(user2);
 
         vm.prank(user1);
         vm.expectRevert(
             abi.encodeWithSelector(VestingBase3.NotBeneficiary.selector)
         );
-        proxy.vest(user1);
+        vestingBase3.vest(user1);
     }
 
     // claw back
@@ -604,12 +604,12 @@ contract VestingBase3Test is Test {
     function testClawBackTwice() public {
         goForward(1 days);
         vm.prank(adminDAO);
-        proxy.clawBackUnvestedKwenta();
+        vestingBase3.clawBackUnvestedKwenta();
         vm.expectRevert(
             abi.encodeWithSelector(VestingBase3.CanOnlyClawBackOnce.selector)
         );
         vm.prank(adminDAO);
-        proxy.clawBackUnvestedKwenta();
+        vestingBase3.clawBackUnvestedKwenta();
     }
 
     /// @notice claw back when everything has been released - fail
@@ -619,7 +619,7 @@ contract VestingBase3Test is Test {
             abi.encodeWithSelector(VestingBase3.AllTokensEligible.selector)
         );
         vm.prank(adminDAO);
-        proxy.clawBackUnvestedKwenta();
+        vestingBase3.clawBackUnvestedKwenta();
     }
 
     /// @notice fuzz claw back
@@ -627,8 +627,8 @@ contract VestingBase3Test is Test {
         vm.assume(time < 52 weeks);
         goForward(time);
         vm.prank(adminDAO);
-        proxy.clawBackUnvestedKwenta();
-        uint result = TEST_AMOUNT - proxy.getAmountReleased();
+        vestingBase3.clawBackUnvestedKwenta();
+        uint result = TEST_AMOUNT - vestingBase3.getAmountReleased();
         uint balance = kwenta.balanceOf(adminDAO);
         assertEq(result, balance);
     }
@@ -639,10 +639,10 @@ contract VestingBase3Test is Test {
     function testCantClawBackIdleTokens() public {
         goForward(1 days);
         vm.prank(user1);
-        proxy.vest(address(proxy));
+        vestingBase3.vest(address(vestingBase3));
         vm.prank(adminDAO);
-        proxy.clawBackUnvestedKwenta();
-        uint result = TEST_AMOUNT - proxy.getAmountReleased();
+        vestingBase3.clawBackUnvestedKwenta();
+        uint result = TEST_AMOUNT - vestingBase3.getAmountReleased();
         uint balance = kwenta.balanceOf(adminDAO);
         assertEq(result, balance);
     }
@@ -725,7 +725,7 @@ contract VestingBase3Test is Test {
         mintKwentaTo(adminDAO, vestingAmount);
 
         // deploy proxy implementation
-        vestingBase = new VestingBase3({
+        vestingBase3Implementation = new VestingBase3({
             _stakingRewards: address(stakingRewards),
             _rewardEscrow: address(rewardEscrow),
             _kwenta: address(kwenta)
@@ -738,7 +738,7 @@ contract VestingBase3Test is Test {
             _adminDAO: adminDAO,
             _stakingRewards: address(stakingRewards),
             _rewardEscrow: address(rewardEscrow),
-            _implementation: address(vestingBase)
+            _implementation: address(vestingBase3Implementation)
         });
 
         // approve factory to spend kwenta
@@ -764,6 +764,6 @@ contract VestingBase3Test is Test {
         });
 
         // set proxy internally
-        proxy = VestingBase3(factory.getVestingProxyAddresses(user1)[0]);
+        vestingBase3 = VestingBase3(factory.getVestingProxyAddresses(user1)[0]);
     }
 }
