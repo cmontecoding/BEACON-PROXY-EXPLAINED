@@ -95,7 +95,7 @@ contract VestingBase3 is Owned, Initializable {
     modifier onlyBeneficiaryThenOwnerAfterClawback() {
         if (amountClawedBack > 0) {
             // only allow the owner access after clawback
-            if (msg.sender != owner) require(msg.sender == owner, "UNAUTHORIZED");
+            if (msg.sender != owner) revert("UNAUTHORIZED");
         // only allow beneficiary before clawback
         } else if (msg.sender != beneficiary) revert NotBeneficiary();
         _;
