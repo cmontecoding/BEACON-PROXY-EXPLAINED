@@ -55,6 +55,7 @@ contract VestingBase3 is Owned, Initializable {
     /// @notice number of tokens which have been clawed back by the owner (adminDAO)
     uint256 public amountClawedBack;
 
+    /// @notice indicates whether the clawbacked funds have been withdrawn
     bool public clawbackFundsWithdrawn;
 
     /*//////////////////////////////////////////////////////////////
