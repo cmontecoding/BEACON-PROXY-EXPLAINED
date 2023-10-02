@@ -551,11 +551,11 @@ contract VestingBase3Test is DefaultStakingV2Setup {
     /// (happens when vesting to the contract)
     /// @dev user should get all the tokens
     function testVestAnyDust() public {
-        goForward(1 days);
+        goForward(2 weeks);
         vm.prank(user1);
         vestingBase3.vest(address(vestingBase3));
-        /// @dev proxy should have the 1 days worth of vest
-        uint result = (TEST_AMOUNT * 1 days) / 52 weeks;
+        /// @dev proxy should have the 2 weeks worth of vest
+        uint result = (TEST_AMOUNT * 2 weeks) / 52 weeks;
         uint balance = kwenta.balanceOf(address(vestingBase3));
         assertEq(result, balance);
 
@@ -564,7 +564,7 @@ contract VestingBase3Test is DefaultStakingV2Setup {
         goForward(2 weeks);
         vm.prank(user1);
         vestingBase3.vest(user1);
-        uint result2 = (TEST_AMOUNT * 2 weeks) / 52 weeks;
+        uint result2 = (TEST_AMOUNT * 4 weeks) / 52 weeks;
         uint balance2 = kwenta.balanceOf(user1);
         assertEq(result2, balance2);
     }
