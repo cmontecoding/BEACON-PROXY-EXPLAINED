@@ -372,8 +372,6 @@ contract VestingBase3 is Owned, Initializable {
         amountClawedBack = outstanding;
     }
 
-    // TODO: add 2 week full reclaimability period
-
     /// @notice Withdraws the clawed back funds to the owner.
     /// @dev Only the owner can call this function.
     /// @dev The clawback must have been initiated and the funds must not have been withdrawn before.
