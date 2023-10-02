@@ -582,7 +582,7 @@ contract VestingBase3Test is DefaultStakingV2Setup {
 
     /// @notice claw back twice - fail
     function testClawBackTwice() public {
-        goForward(1 days);
+        goForward(2 weeks);
         vm.prank(adminDAO);
         vestingBase3.clawBackUnvestedKwenta();
         vm.expectRevert(
