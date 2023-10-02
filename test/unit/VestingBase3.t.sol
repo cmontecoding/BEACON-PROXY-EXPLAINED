@@ -686,8 +686,8 @@ contract VestingBase3Test is DefaultStakingV2Setup {
     //////////////////////////////////////////////////////////////*/
 
     function mintKwentaTo(address dest, uint256 amount) public {
-        vm.prank(address(supplySchedule));
-        kwenta.mint(dest, amount);
+        vm.prank(treasury);
+        kwenta.transfer(dest, amount);
     }
 
     function predictAddressForProxy(
