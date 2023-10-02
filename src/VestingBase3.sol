@@ -53,6 +53,8 @@ contract VestingBase3 is Owned, Initializable {
     /// @notice number of tokens which have been clawed back by the owner (adminDAO)
     uint256 public amountClawedBack;
 
+    bool public clawbackFundsWithdrawn;
+
     /*//////////////////////////////////////////////////////////////
                                 ERRORS
     //////////////////////////////////////////////////////////////*/
@@ -71,6 +73,8 @@ contract VestingBase3 is Owned, Initializable {
 
     /// @notice prevent owner from calling clawBackUnvestedKwenta() more than once
     error CanOnlyClawBackOnce();
+
+    error ClawbackNotInitiated();
 
     /*//////////////////////////////////////////////////////////////
                              BENEFICIARY AUTH
@@ -338,7 +342,7 @@ contract VestingBase3 is Owned, Initializable {
     /// @notice clawing back will unstake $KWENTA and return $KWENTA to the owner
     /// @dev can only be called by AdminDAO (i.e. owner)
     /// @dev does NOT include unclaimed KWENTA which is eligible for vesting
-    function clawBackUnvestedKwenta() external payable onlyOwner {
+    function initiateClawback() external payable onlyOwner {
         // ensure only called once
         if (packageIsVoid()) revert CanOnlyClawBackOnce();
 
@@ -353,11 +357,22 @@ contract VestingBase3 is Owned, Initializable {
 
         // update internal accounting of owner vesting
         amountClawedBack = outstanding;
+    }
+
+    // TODO: add before/after clawback modifiers
+    // TODO: add 2 week full reclaimability period
+    // TODO: add natspec
+    // TODO: test onlyOwner
+    function withdrawClawedbackFunds() external onlyOwner {
+        if (amountClawedBack == 0) revert ClawbackNotInitiated();
+        if (clawbackFundsWithdrawn) revert CanOnlyClawBackOnce();
+
+        clawbackFundsWithdrawn = true;
 
         // vest token(s) (i.e. unstake it and send to this address)
-        STAKING_REWARDS.unstake(outstanding);
+        STAKING_REWARDS.unstake(amountClawedBack);
 
         // send vested $KWENTA to _address
-        KWENTA.transfer(owner, outstanding);
+        KWENTA.transfer(owner, amountClawedBack);
     }
 }
