@@ -538,9 +538,11 @@ contract VestingBase3Test is DefaultStakingV2Setup {
             startDate: block.timestamp - startedEarlyBy
         });
 
+        goForward(2 weeks);
+
         vm.prank(user1);
         vestingBase3.vest(user1);
-        uint result = (TEST_AMOUNT * startedEarlyBy) / 52 weeks;
+        uint result = (TEST_AMOUNT * (startedEarlyBy + 2 weeks)) / 52 weeks;
         uint balance = kwenta.balanceOf(user1);
         assertEq(result, balance);
     }
