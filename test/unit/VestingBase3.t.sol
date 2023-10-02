@@ -304,14 +304,14 @@ contract VestingBase3Test is DefaultStakingV2Setup {
     /// @notice amount available after 2 weeks and vested after 1st week
     /// @dev should be 1 weeks worth available
     function testGetAmountAvailable2Weeks() public {
-        goForward(1 weeks);
+        goForward(2 weeks);
         vm.prank(user1);
         vestingBase3.vest(user1);
         goForward(1 weeks);
 
         uint result = vestingBase3.getAmountAvailable();
         assertEq(result, (TEST_AMOUNT * 1 weeks) / 52 weeks);
-        uint balanceResult = (TEST_AMOUNT * 1 weeks) / 52 weeks;
+        uint balanceResult = (TEST_AMOUNT * 2 weeks) / 52 weeks;
         uint balance = kwenta.balanceOf(user1);
         assertEq(balanceResult, balance);
     }
