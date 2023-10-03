@@ -789,6 +789,33 @@ contract VestingBase3Test is DefaultStakingV2Setup {
         vestingBase3.revokePackage();
     }
 
+    function testCannotDeployFullyMaturePackage() public {
+        goForward(53 weeks);
+
+        // generate proxy data (beneficiary, startDate, vesting amount)
+        address[] memory a = new address[](1);
+        a[0] = user1;
+        uint256[] memory b = new uint256[](1);
+        b[0] = block.timestamp - 53 weeks;
+        uint256[] memory c = new uint256[](1);
+        c[0] = TEST_AMOUNT;
+        uint256[] memory d = new uint256[](1);
+        d[0] = 52 weeks;
+
+        mintKwentaTo(adminDAO, TEST_AMOUNT);
+        increaseKwentaAllowanceFor(adminDAO, address(factory), TEST_AMOUNT);
+
+        // deploy proxy
+        vm.prank(adminDAO);
+        vm.expectRevert(VestingBase3.PackageAlreadyMature.selector);
+        factory.createVestingPackage({
+            _beneficiary: a,
+            _startDate: b,
+            _vestingAmount: c,
+            _duration: d
+        });
+    }
+
     /*//////////////////////////////////////////////////////////////
                         AFTER CLAWBACK MODIFIER
     //////////////////////////////////////////////////////////////*/
