@@ -105,6 +105,10 @@ contract VestingV301UpgradeTest is Test {
         assertEq(amountClawedBackBefore, vestingBase3.amountClawedBack());
     }
 
+    /*//////////////////////////////////////////////////////////////
+                         TEST OLD FUNCTIONALITY
+    //////////////////////////////////////////////////////////////*/
+
     function testCanStillApproveOperator() public {
         applyUpgrade();
 
@@ -216,6 +220,18 @@ contract VestingV301UpgradeTest is Test {
         vestingBase3.withdrawClawedbackFunds();
 
         assertGt(kwenta.balanceOf(owner), balanceBefore);
+    }
+
+    /*//////////////////////////////////////////////////////////////
+                         TEST NEW FUNCTIONALITY
+    //////////////////////////////////////////////////////////////*/
+
+    function testRevokePackageNotAllowed() public {
+        applyUpgrade();
+
+        vm.prank(owner);
+        vm.expectRevert(VestingBase3.PackageUnlocked.selector);
+        vestingBase3.revokePackage();
     }
 
     /*//////////////////////////////////////////////////////////////
