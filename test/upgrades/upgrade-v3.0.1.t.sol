@@ -138,6 +138,20 @@ contract VestingV301UpgradeTest is Test {
         );
     }
 
+    function testCanStillTransferRewards() public {
+        uint256 id = rewardEscrowV2.nextEntryId();
+
+        vm.prank(beneficiary);
+        vestingBase3.harvestRewards();
+
+        uint256[] memory entryIDs = new uint256[](1);
+        entryIDs[0] = id;
+
+        vm.prank(beneficiary);
+        vestingBase3.transferAccruedRewards(entryIDs, address(1));
+        assertEq(rewardEscrowV2.balanceOf(address(1)), 1);
+    }
+
     /*//////////////////////////////////////////////////////////////
                                 HELPERS
     //////////////////////////////////////////////////////////////*/
