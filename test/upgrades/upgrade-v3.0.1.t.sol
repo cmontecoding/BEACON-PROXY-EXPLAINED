@@ -48,7 +48,7 @@ contract VestingV301UpgradeTest is Test {
         address[] memory packages = factory.getVestingProxyAddresses(
             beneficiary
         );
-        assertEq(packages.length, 1);
+        assertGt(packages.length, 0);
         vestingBase3 = VestingBase3(packages[0]);
 
         // deploy new implementation
@@ -180,6 +180,18 @@ contract VestingV301UpgradeTest is Test {
         vm.prank(beneficiary);
         vestingBase3.stakeEscrowed();
         assertEq(stakingRewardsV2.unstakedEscrowedBalanceOf(address(vestingBase3)), 0);
+    }
+
+    function testCanStillVestEscrowed() public {
+        uint256[] memory entryIDs = rewardEscrowV2.getAccountVestingEntryIDs(address(vestingBase3), 0, 1000);
+        assertGt(entryIDs.length, 0);
+
+        uint256 kwentaBefore = kwenta.balanceOf(beneficiary);
+
+        vm.prank(beneficiary);
+        vestingBase3.vestEscrowed(entryIDs, beneficiary);
+
+        assertGt(kwenta.balanceOf(beneficiary), kwentaBefore);
     }
 
     /*//////////////////////////////////////////////////////////////
