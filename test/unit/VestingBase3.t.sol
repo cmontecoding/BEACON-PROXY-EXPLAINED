@@ -761,6 +761,16 @@ contract VestingBase3Test is DefaultStakingV2Setup {
         vestingBase3.revokePackage();
     }
 
+    function testCannotRevokePackageTwice() public {
+        goForward(1 days);
+
+        vm.prank(adminDAO);
+        vestingBase3.revokePackage();
+        vm.prank(adminDAO);
+        vm.expectRevert(VestingBase3.CanOnlyClawBackOnce.selector);
+        vestingBase3.revokePackage();
+    }
+
     /*//////////////////////////////////////////////////////////////
                         AFTER CLAWBACK MODIFIER
     //////////////////////////////////////////////////////////////*/
