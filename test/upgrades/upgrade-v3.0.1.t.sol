@@ -121,4 +121,11 @@ contract VestingV301UpgradeTest is Test {
         vestingBase3.approveOperator(address(1), true);
         assertTrue(stakingRewardsV2.operatorApprovals(address(vestingBase3), address(1)));
     }
+
+    function testCanStillHarvestRewards() public {
+        uint256 balanceBefore = rewardEscrowV2.balanceOf(address(vestingBase3));
+        vm.prank(beneficiary);
+        vestingBase3.harvestRewards();
+        assertEq(rewardEscrowV2.balanceOf(address(vestingBase3)), balanceBefore + 1);
+    }
 }
