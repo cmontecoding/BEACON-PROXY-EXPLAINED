@@ -644,7 +644,7 @@ contract VestingTest is Test {
             _vestingAmount: TEST_AMOUNT,
             _duration: 52 weeks,
             _beneficiary: beneficiary,
-            _startDate: block.timestamp - 52 weeks
+            _startDate: block.timestamp - 52 weeks + 1
         });
 
         // warp past the staking unlock time
