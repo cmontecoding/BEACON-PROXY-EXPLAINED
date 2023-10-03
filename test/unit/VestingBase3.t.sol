@@ -771,6 +771,16 @@ contract VestingBase3Test is DefaultStakingV2Setup {
         vestingBase3.revokePackage();
     }
 
+    function testCannotVestWithinLockPeriod() public {
+        goForward(6 days);
+
+        vm.expectRevert(
+            abi.encodeWithSelector(VestingBase3.PackageLocked.selector)
+        );
+        vm.prank(user1);
+        vestingBase3.vest(user1);
+    }
+
     /*//////////////////////////////////////////////////////////////
                         AFTER CLAWBACK MODIFIER
     //////////////////////////////////////////////////////////////*/
