@@ -133,8 +133,6 @@ contract VestingBase3 is Owned, Initializable {
         STAKING_REWARDS = IStakingRewardsV2(_stakingRewards);
         REWARD_ESCROW = IRewardEscrowV2(_rewardEscrow);
         KWENTA = ERC20(_kwenta);
-
-        deploymentTime = block.timestamp;
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -170,6 +168,8 @@ contract VestingBase3 is Owned, Initializable {
         // approve and stake $KWENTA
         KWENTA.approve(address(STAKING_REWARDS), _vestingAmount);
         STAKING_REWARDS.stake(_vestingAmount);
+
+        deploymentTime = block.timestamp;
     }
 
     /*//////////////////////////////////////////////////////////////
