@@ -15,13 +15,16 @@ import "../utils/Constants.t.sol";
 
 contract VestingTest is Test {
     // contracts
-    VestingFactoryBeacon public factory;
-    VestingBase3 public vestingBaseImplementation;
-    VestingBase3 public vestingBase3;
-    Kwenta public kwenta;
-    RewardEscrowV2 public rewardEscrowV2;
-    StakingRewardsV2 public stakingRewardsV2;
-    ISupplySchedule public supplySchedule;
+    VestingFactoryBeacon internal factory;
+    VestingBase3 internal vestingBase3Implementation;
+    VestingBase3 internal vestingBase3;
+    Kwenta internal kwenta;
+    RewardEscrowV2 internal rewardEscrowV2;
+    StakingRewardsV2 internal stakingRewardsV2;
+    ISupplySchedule internal supplySchedule;
+
+    address internal owner;
+    address internal beneficiary;
 
     // events we test for
     event PackageCreated(
@@ -34,19 +37,21 @@ contract VestingTest is Test {
                             SETUP
     //////////////////////////////////////////////////////////////*/
 
-    function setUp() public {
+    function setUp() public virtual {
         vm.rollFork(OPTIMISM_BLOCK_NUMBER);
         // define main contracts
         supplySchedule = ISupplySchedule(OPTIMISM_SUPPLY_SCHEDULE);
         kwenta = Kwenta(OPTIMISM_KWENTA);
         rewardEscrowV2 = RewardEscrowV2(OPTIMISM_REWARD_ESCROW_V2);
         stakingRewardsV2 = StakingRewardsV2(OPTIMISM_STAKING_REWARDS_V2);
-        
+        owner = OPTIMISM_PDAO;
+        beneficiary = OPTIMISM_EOA;
+
         deployVestingProxy({
-            vestingAmount: TEST_AMOUNT,
-            duration: ONE_YEAR,
-            beneficiary: OPTIMISM_EOA,
-            startDate: block.timestamp
+            _vestingAmount: TEST_AMOUNT,
+            _duration: ONE_YEAR,
+            _beneficiary: beneficiary,
+            _startDate: block.timestamp
         });
     }
 
@@ -55,17 +60,17 @@ contract VestingTest is Test {
     //////////////////////////////////////////////////////////////*/
 
     function testFactoryOwnerSet() public {
-        assertEq(factory.owner(), OPTIMISM_PDAO);
+        assertEq(factory.owner(), owner);
     }
 
     function testPackageCreatedEvent() public {
         // setup for this test
-        mintKwentaTo(OPTIMISM_PDAO, 1);
-        increaseKwentaAllowanceFor(OPTIMISM_PDAO, address(factory), TEST_AMOUNT);
+        mintKwentaTo(owner, 1);
+        increaseKwentaAllowanceFor(owner, address(factory), TEST_AMOUNT);
 
         // generate vestingBase data (beneficiary, startDate, vesting amount)
         address[] memory a = new address[](1);
-        a[0] = OPTIMISM_PDAO;
+        a[0] = owner;
         uint256[] memory b = new uint256[](1);
         b[0] = block.timestamp;
         uint256[] memory c = new uint256[](1);
@@ -82,7 +87,7 @@ contract VestingTest is Test {
         );
 
         // deploy vestingBase
-        vm.prank(OPTIMISM_PDAO);
+        vm.prank(owner);
         factory.createVestingPackage({
             _beneficiary: a,
             _startDate: b,
@@ -93,8 +98,8 @@ contract VestingTest is Test {
 
     function testCanCreateTwoPackagesForSameAddress() public {
         // setup for this test
-        mintKwentaTo(OPTIMISM_PDAO, 2);
-        increaseKwentaAllowanceFor(OPTIMISM_PDAO, address(factory), TEST_AMOUNT);
+        mintKwentaTo(owner, 2);
+        increaseKwentaAllowanceFor(owner, address(factory), TEST_AMOUNT);
 
         // generate vestingBase data (beneficiary, startDate, vesting amount)
         address[] memory a = new address[](1);
@@ -109,7 +114,7 @@ contract VestingTest is Test {
         d[0] = ONE_YEAR;
 
         // deploy vestingBase
-        vm.prank(OPTIMISM_PDAO);
+        vm.prank(owner);
         factory.createVestingPackage({
             _beneficiary: a,
             _startDate: b,
@@ -118,7 +123,7 @@ contract VestingTest is Test {
         });
 
         // deploy another vestingBase w/ same params
-        vm.prank(OPTIMISM_PDAO);
+        vm.prank(owner);
         factory.createVestingPackage({
             _beneficiary: a,
             _startDate: b,
@@ -141,8 +146,8 @@ contract VestingTest is Test {
 
     function testCannotPassEmptyParams() public {
         // setup for this test
-        mintKwentaTo(OPTIMISM_PDAO, 1);
-        increaseKwentaAllowanceFor(OPTIMISM_PDAO, address(factory), TEST_AMOUNT);
+        mintKwentaTo(owner, 1);
+        increaseKwentaAllowanceFor(owner, address(factory), TEST_AMOUNT);
 
         // generate vestingBase data (beneficiary, startDate, vesting amount, duration)
         address[] memory a;
@@ -158,7 +163,7 @@ contract VestingTest is Test {
         );
 
         // attempt to deploy vestingBase w/ empty params
-        vm.prank(OPTIMISM_PDAO);
+        vm.prank(owner);
         factory.createVestingPackage({
             _beneficiary: a,
             _startDate: b,
@@ -169,8 +174,8 @@ contract VestingTest is Test {
 
     function testParamLengthsMustMatch() public {
         // setup for this test
-        mintKwentaTo(OPTIMISM_PDAO, 1);
-        increaseKwentaAllowanceFor(OPTIMISM_PDAO, address(factory), TEST_AMOUNT);
+        mintKwentaTo(owner, 1);
+        increaseKwentaAllowanceFor(owner, address(factory), TEST_AMOUNT);
 
         // generate vestingBase data (beneficiary, startDate, vesting amount)
         address[] memory a = new address[](2);
@@ -186,7 +191,7 @@ contract VestingTest is Test {
         );
 
         // attempt to deploy vestingBase w/ params of differing lengths
-        vm.prank(OPTIMISM_PDAO);
+        vm.prank(owner);
         factory.createVestingPackage({
             _beneficiary: a,
             _startDate: b,
@@ -214,8 +219,8 @@ contract VestingTest is Test {
         vm.assume(!allSameLength);
 
         // setup for this test
-        mintKwentaTo(OPTIMISM_PDAO, 1);
-        increaseKwentaAllowanceFor(OPTIMISM_PDAO, address(factory), TEST_AMOUNT);
+        mintKwentaTo(owner, 1);
+        increaseKwentaAllowanceFor(owner, address(factory), TEST_AMOUNT);
 
         // generate vestingBase data (beneficiary, startDate, vesting amount)
         address[] memory a = new address[](beneficiaryLength);
@@ -231,7 +236,7 @@ contract VestingTest is Test {
         );
 
         // attempt to deploy vestingBase w/ params of differing lengths
-        vm.prank(OPTIMISM_PDAO);
+        vm.prank(owner);
         factory.createVestingPackage({
             _beneficiary: a,
             _startDate: b,
@@ -242,8 +247,8 @@ contract VestingTest is Test {
 
     function testCliffCountParamLengthsMustMatch() public {
         // setup for this test
-        mintKwentaTo(OPTIMISM_PDAO, 1);
-        increaseKwentaAllowanceFor(OPTIMISM_PDAO, address(factory), TEST_AMOUNT);
+        mintKwentaTo(owner, 1);
+        increaseKwentaAllowanceFor(owner, address(factory), TEST_AMOUNT);
 
         // generate vestingBase data (beneficiary, startDate, vesting amount)
         address[] memory a = new address[](2);
@@ -259,7 +264,7 @@ contract VestingTest is Test {
         );
 
         // attempt to deploy vestingBase w/ params of differing lengths
-        vm.prank(OPTIMISM_PDAO);
+        vm.prank(owner);
         factory.createVestingPackage({
             _beneficiary: a,
             _startDate: b,
@@ -270,8 +275,8 @@ contract VestingTest is Test {
 
     function testCreateMultiplePackages() public {
         // setup for this test
-        mintKwentaTo(OPTIMISM_PDAO, TEST_AMOUNT);
-        increaseKwentaAllowanceFor(OPTIMISM_PDAO, address(factory), TEST_AMOUNT);
+        mintKwentaTo(owner, TEST_AMOUNT);
+        increaseKwentaAllowanceFor(owner, address(factory), TEST_AMOUNT);
 
         // generate vestingBase data (beneficiary, startDate, vesting amount)
         address[] memory a = new address[](4);
@@ -304,7 +309,7 @@ contract VestingTest is Test {
         d[3] = 4;
 
         // deploy vestingBase(s)
-        vm.prank(OPTIMISM_PDAO);
+        vm.prank(owner);
         factory.createVestingPackage({
             _beneficiary: a,
             _startDate: b,
@@ -336,8 +341,8 @@ contract VestingTest is Test {
      */
     function testCreateVestingPackages(uint64 random) public {
         // setup for this test
-        mintKwentaTo(OPTIMISM_PDAO, 1);
-        increaseKwentaAllowanceFor(OPTIMISM_PDAO, address(factory), TEST_AMOUNT);
+        mintKwentaTo(owner, 1);
+        increaseKwentaAllowanceFor(owner, address(factory), TEST_AMOUNT);
 
         // generate vestingBase data (beneficiary, startDate, vesting amount)
         address[] memory a = new address[](1);
@@ -360,7 +365,7 @@ contract VestingTest is Test {
             d[0]
         );
         // deploy vestingBase with same params
-        vm.prank(OPTIMISM_PDAO);
+        vm.prank(owner);
         factory.createVestingPackage({
             _beneficiary: a,
             _startDate: b,
@@ -382,7 +387,7 @@ contract VestingTest is Test {
      */
 
     function testBaseOwnerSet() public {
-        assertEq(vestingBase3.owner(), OPTIMISM_PDAO);
+        assertEq(vestingBase3.owner(), owner);
     }
 
     function testDuration() public {
@@ -390,7 +395,7 @@ contract VestingTest is Test {
     }
 
     function testBeneficiarySet() public {
-        assertEq(OPTIMISM_EOA, vestingBase3.beneficiary());
+        assertEq(beneficiary, vestingBase3.beneficiary());
     }
 
     /**
@@ -399,24 +404,24 @@ contract VestingTest is Test {
 
     function testApproveOperator() public {
         vm.expectEmit(true, true, true, true);
-        emit OperatorApproved(address(vestingBase3), OPTIMISM_EOA, true);
-        vm.prank(OPTIMISM_EOA);
-        vestingBase3.approveOperator(OPTIMISM_EOA, true);
+        emit OperatorApproved(address(vestingBase3), beneficiary, true);
+        vm.prank(beneficiary);
+        vestingBase3.approveOperator(beneficiary, true);
     }
 
     function testApproveOperatorFalse() public {
         vm.expectEmit(true, true, true, true);
-        emit OperatorApproved(address(vestingBase3), OPTIMISM_EOA, false);
-        vm.prank(OPTIMISM_EOA);
-        vestingBase3.approveOperator(OPTIMISM_EOA, false);
+        emit OperatorApproved(address(vestingBase3), beneficiary, false);
+        vm.prank(beneficiary);
+        vestingBase3.approveOperator(beneficiary, false);
     }
 
     function testApproveOperatorNotBeneficiary() public {
         vm.expectRevert(
             abi.encodeWithSelector(VestingBase3.NotBeneficiary.selector)
         );
-        vm.prank(OPTIMISM_PDAO);
-        vestingBase3.approveOperator(OPTIMISM_EOA, true);
+        vm.prank(owner);
+        vestingBase3.approveOperator(beneficiary, true);
     }
 
     /**
@@ -468,7 +473,7 @@ contract VestingTest is Test {
         vm.expectRevert(bytes("UNAUTHORIZED"));
 
         // attempt to deploy vestingBase3 w/ params of differing lengths
-        vm.prank(OPTIMISM_EOA);
+        vm.prank(beneficiary);
         vestingBase3.initiateClawback();
     }
 
@@ -485,7 +490,7 @@ contract VestingTest is Test {
         vm.warp(block.timestamp + 5 weeks);
 
         // claim staking rewards and move them to escrow
-        vm.prank(OPTIMISM_EOA);
+        vm.prank(beneficiary);
         vestingBase3.harvestRewards();
 
         assertGt(vestingBase3.getNonStakedEscrowAmount(), 0);
@@ -497,12 +502,12 @@ contract VestingTest is Test {
         vm.warp(block.timestamp + 5 weeks);
 
         // claim staking rewards and move them to escrow
-        vm.prank(OPTIMISM_EOA);
+        vm.prank(beneficiary);
         vestingBase3.harvestRewards();
 
         // vest
-        vm.prank(OPTIMISM_EOA);
-        vestingBase3.vest(OPTIMISM_EOA);
+        vm.prank(beneficiary);
+        vestingBase3.vest(beneficiary);
 
         uint unstakedEscrow = vestingBase3.getNonStakedEscrowAmount();
         uint stakedEscrow = vestingBase3.getStakedEscrowAmount();
@@ -525,18 +530,18 @@ contract VestingTest is Test {
         vm.warp(block.timestamp + 5 weeks);
 
         // claim staking rewards and move them to escrow
-        vm.prank(OPTIMISM_EOA);
+        vm.prank(beneficiary);
         vestingBase3.harvestRewards();
 
         // vest
-        vm.prank(OPTIMISM_EOA);
-        vestingBase3.vest(OPTIMISM_EOA);
+        vm.prank(beneficiary);
+        vestingBase3.vest(beneficiary);
 
         // skip 2 weeks
         vm.warp(block.timestamp + 2 weeks);
 
         // stake escrowed
-        vm.prank(OPTIMISM_EOA);
+        vm.prank(beneficiary);
         vestingBase3.stakeEscrowed();
 
         uint unstakedEscrow = vestingBase3.getNonStakedEscrowAmount();
@@ -561,9 +566,9 @@ contract VestingTest is Test {
 
     function testVest() public {
         vm.warp(block.timestamp + 10 weeks);
-        vm.prank(OPTIMISM_EOA);
-        vestingBase3.vest(OPTIMISM_EOA);
-        assertEq(kwenta.balanceOf(OPTIMISM_EOA), vestingBase3.amountClaimed());
+        vm.prank(beneficiary);
+        vestingBase3.vest(beneficiary);
+        assertEq(kwenta.balanceOf(beneficiary), vestingBase3.amountClaimed());
     }
 
     function testVestFuzz(uint256 time) public {
@@ -574,36 +579,36 @@ contract VestingTest is Test {
         /// because of stakingV2 requirement
         if (time < 2 weeks) {
             vm.expectRevert();
-            vm.prank(OPTIMISM_EOA);
-            vestingBase3.vest(OPTIMISM_EOA);
+            vm.prank(beneficiary);
+            vestingBase3.vest(beneficiary);
         } else {
-            vm.prank(OPTIMISM_EOA);
-            vestingBase3.vest(OPTIMISM_EOA);
-            assertEq(kwenta.balanceOf(OPTIMISM_EOA), vestingBase3.amountClaimed());
+            vm.prank(beneficiary);
+            vestingBase3.vest(beneficiary);
+            assertEq(kwenta.balanceOf(beneficiary), vestingBase3.amountClaimed());
         }
     }
 
     /// @notice vest multiple times during a package
     function testVestMultipleTimes() public {
         vm.warp(block.timestamp + 10 weeks);
-        vm.prank(OPTIMISM_EOA);
-        vestingBase3.vest(OPTIMISM_EOA);
+        vm.prank(beneficiary);
+        vestingBase3.vest(beneficiary);
         uint result = (TEST_AMOUNT * 10 weeks) / 52 weeks;
-        uint balance = kwenta.balanceOf(OPTIMISM_EOA);
+        uint balance = kwenta.balanceOf(beneficiary);
         assertEq(result, balance);
 
         vm.warp(block.timestamp + 10 weeks);
-        vm.prank(OPTIMISM_EOA);
-        vestingBase3.vest(OPTIMISM_EOA);
+        vm.prank(beneficiary);
+        vestingBase3.vest(beneficiary);
         uint result2 = (TEST_AMOUNT * 20 weeks) / 52 weeks;
-        uint balance2 = kwenta.balanceOf(OPTIMISM_EOA);
+        uint balance2 = kwenta.balanceOf(beneficiary);
         assertEq(result2, balance2);
 
         vm.warp(block.timestamp + 10 weeks);
-        vm.prank(OPTIMISM_EOA);
-        vestingBase3.vest(OPTIMISM_EOA);
+        vm.prank(beneficiary);
+        vestingBase3.vest(beneficiary);
         uint result3 = (TEST_AMOUNT * 30 weeks) / 52 weeks;
-        uint balance3 = kwenta.balanceOf(OPTIMISM_EOA);
+        uint balance3 = kwenta.balanceOf(beneficiary);
         assertEq(result3, balance3);
     }
 
@@ -614,18 +619,18 @@ contract VestingTest is Test {
         vm.warp(block.timestamp + 6 weeks);
 
         deployVestingProxy({
-            vestingAmount: TEST_AMOUNT,
-            duration: 52 weeks,
-            beneficiary: OPTIMISM_EOA,
-            startDate: block.timestamp - 2 weeks
+            _vestingAmount: TEST_AMOUNT,
+            _duration: 52 weeks,
+            _beneficiary: beneficiary,
+            _startDate: block.timestamp - 2 weeks
         });
 
         // warp past the staking unlock time
         vm.warp(block.timestamp + 2 weeks);
-        vm.prank(OPTIMISM_EOA);
-        vestingBase3.vest(OPTIMISM_EOA);
+        vm.prank(beneficiary);
+        vestingBase3.vest(beneficiary);
         uint result = (TEST_AMOUNT * 4 weeks) / 52 weeks;
-        uint balance = kwenta.balanceOf(OPTIMISM_EOA);
+        uint balance = kwenta.balanceOf(beneficiary);
         assertEq(result, balance);
     }
 
@@ -636,18 +641,18 @@ contract VestingTest is Test {
         vm.warp(block.timestamp + 53 weeks);
 
         deployVestingProxy({
-            vestingAmount: TEST_AMOUNT,
-            duration: 52 weeks,
-            beneficiary: OPTIMISM_EOA,
-            startDate: block.timestamp - 52 weeks
+            _vestingAmount: TEST_AMOUNT,
+            _duration: 52 weeks,
+            _beneficiary: beneficiary,
+            _startDate: block.timestamp - 52 weeks
         });
 
         // warp past the staking unlock time
         vm.warp(block.timestamp + 2 weeks);
-        vm.prank(OPTIMISM_EOA);
-        vestingBase3.vest(OPTIMISM_EOA);
+        vm.prank(beneficiary);
+        vestingBase3.vest(beneficiary);
         uint result = TEST_AMOUNT;
-        uint balance = kwenta.balanceOf(OPTIMISM_EOA);
+        uint balance = kwenta.balanceOf(beneficiary);
         assertEq(result, balance);
     }
 
@@ -661,30 +666,30 @@ contract VestingTest is Test {
         vm.warp(block.timestamp + startedEarlyBy + 1 weeks);
 
         deployVestingProxy({
-            vestingAmount: TEST_AMOUNT,
-            duration: 52 weeks,
-            beneficiary: OPTIMISM_EOA,
-            startDate: block.timestamp - startedEarlyBy
+            _vestingAmount: TEST_AMOUNT,
+            _duration: 52 weeks,
+            _beneficiary: beneficiary,
+            _startDate: block.timestamp - startedEarlyBy
         });
 
         // warp past the staking unlock time
         vm.warp(block.timestamp + 2 weeks);
-        vm.prank(OPTIMISM_EOA);
-        vestingBase3.vest(OPTIMISM_EOA);
+        vm.prank(beneficiary);
+        vestingBase3.vest(beneficiary);
         uint result = (TEST_AMOUNT * (startedEarlyBy + 2 weeks)) / 52 weeks;
-        uint balance = kwenta.balanceOf(OPTIMISM_EOA);
+        uint balance = kwenta.balanceOf(beneficiary);
         assertEq(result, balance);
     }
 
     function testTransferBeneficiaryOwnershipTo() public {
-        assertEq(OPTIMISM_EOA, vestingBase3.beneficiary());
-        vm.prank(OPTIMISM_EOA);
-        vestingBase3.transferBeneficiaryOwnershipTo(OPTIMISM_PDAO);
-        assertEq(OPTIMISM_PDAO, vestingBase3.beneficiary());
+        assertEq(beneficiary, vestingBase3.beneficiary());
+        vm.prank(beneficiary);
+        vestingBase3.transferBeneficiaryOwnershipTo(owner);
+        assertEq(owner, vestingBase3.beneficiary());
     }
 
     function testClawBackUnvestedKwenta() public {
-        vm.prank(OPTIMISM_PDAO);
+        vm.prank(owner);
         vm.warp(block.timestamp + 2 weeks);
         vestingBase3.initiateClawback();
         assertEq(
@@ -694,7 +699,7 @@ contract VestingTest is Test {
     }
 
     function testClawBackUnvestedKwentaFuzz(uint time) public {
-        vm.prank(OPTIMISM_PDAO);
+        vm.prank(owner);
         /// @dev can vest but can't unstake less than 2 weeks
         /// because of stakingV2 requirement
         vm.assume(time > 2 weeks);
@@ -708,7 +713,7 @@ contract VestingTest is Test {
     }
 
     function testTryToVestAfterClawBackFuzz(uint time) public {
-        vm.prank(OPTIMISM_PDAO);
+        vm.prank(owner);
         /// @dev can vest but can't unstake less than 2 weeks
         /// because of stakingV2 requirement
         vm.assume(time > 2 weeks);
@@ -721,9 +726,9 @@ contract VestingTest is Test {
         );
 
         // cc vests whats left
-        vm.prank(OPTIMISM_EOA);
-        vestingBase3.vest(OPTIMISM_EOA);
-        assertEq(kwenta.balanceOf(OPTIMISM_EOA), vestingBase3.amountClaimed());
+        vm.prank(beneficiary);
+        vestingBase3.vest(beneficiary);
+        assertEq(kwenta.balanceOf(beneficiary), vestingBase3.amountClaimed());
     }
 
     /// @notice claw back when everything has been released - fail
@@ -732,31 +737,31 @@ contract VestingTest is Test {
         vm.expectRevert(
             abi.encodeWithSelector(VestingBase3.AllTokensEligible.selector)
         );
-        vm.prank(OPTIMISM_PDAO);
+        vm.prank(owner);
         vestingBase3.initiateClawback();
     }
 
     /// @notice vest immediately after another vest - should fail
     function testCannotVestTwiceInSameSecond() public {
         vm.warp(block.timestamp + 20 weeks);
-        vm.prank(OPTIMISM_EOA);
-        vestingBase3.vest(OPTIMISM_EOA);
+        vm.prank(beneficiary);
+        vestingBase3.vest(beneficiary);
         vm.expectRevert(
             abi.encodeWithSelector(VestingBase3.NoEligibleTokens.selector)
         );
-        vm.prank(OPTIMISM_EOA);
-        vestingBase3.vest(OPTIMISM_EOA);
+        vm.prank(beneficiary);
+        vestingBase3.vest(beneficiary);
     }
 
     /// @notice claw back twice - fail
     function testCannotClawBackTwice() public {
         vm.warp(block.timestamp + 20 weeks);
-        vm.prank(OPTIMISM_PDAO);
+        vm.prank(owner);
         vestingBase3.initiateClawback();
         vm.expectRevert(
             abi.encodeWithSelector(VestingBase3.CanOnlyClawBackOnce.selector)
         );
-        vm.prank(OPTIMISM_PDAO);
+        vm.prank(owner);
         vestingBase3.initiateClawback();
     }
 
@@ -772,76 +777,76 @@ contract VestingTest is Test {
 
     function testVestClawBackScenario_1() public {
         deployVestingProxy({
-            vestingAmount: TEST_AMOUNT,
-            duration: 8 weeks,
-            beneficiary: OPTIMISM_EOA,
-            startDate: block.timestamp
+            _vestingAmount: TEST_AMOUNT,
+            _duration: 8 weeks,
+            _beneficiary: beneficiary,
+            _startDate: block.timestamp
         });
 
         // skip 2 weeks
         vm.warp(block.timestamp + 2 weeks);
 
         // cc vests 2 weeks
-        vm.prank(OPTIMISM_EOA);
-        vestingBase3.vest(OPTIMISM_EOA);
+        vm.prank(beneficiary);
+        vestingBase3.vest(beneficiary);
 
         // skip 2 weeks (4 passed in total)
         vm.warp(block.timestamp + 2 weeks);
 
         // owner claws back remaining week(s)
-        vm.prank(OPTIMISM_PDAO);
+        vm.prank(owner);
         vestingBase3.initiateClawback();
 
         // skip to a "far" weeks worth of time
         vm.warp(block.timestamp + ONE_YEAR);
 
         // cc vests 2 available weeks (4 were released total)
-        vm.prank(OPTIMISM_EOA);
-        vestingBase3.vest(OPTIMISM_EOA);
+        vm.prank(beneficiary);
+        vestingBase3.vest(beneficiary);
 
         // assert amounts vested are correct
         assertEq(
             vestingBase3.amountClawedBack(),
             (TEST_AMOUNT * 4 weeks) / 8 weeks
         );
-        assertEq(kwenta.balanceOf(OPTIMISM_EOA), (TEST_AMOUNT * 4 weeks) / 8 weeks);
+        assertEq(kwenta.balanceOf(beneficiary), (TEST_AMOUNT * 4 weeks) / 8 weeks);
     }
 
     function testVestClawBackScenario_2() public {
         deployVestingProxy({
-            vestingAmount: TEST_AMOUNT,
-            duration: 5 weeks,
-            beneficiary: OPTIMISM_EOA,
-            startDate: block.timestamp
+            _vestingAmount: TEST_AMOUNT,
+            _duration: 5 weeks,
+            _beneficiary: beneficiary,
+            _startDate: block.timestamp
         });
 
         // skip 3 weeks
         vm.warp(block.timestamp + 3 weeks);
 
         // cc vests 3 weeks
-        vm.prank(OPTIMISM_EOA);
-        vestingBase3.vest(OPTIMISM_EOA);
+        vm.prank(beneficiary);
+        vestingBase3.vest(beneficiary);
 
         // skip 1 week
         vm.warp(block.timestamp + 1 weeks);
 
         // owner claws back remaining week(s)
-        vm.prank(OPTIMISM_PDAO);
+        vm.prank(owner);
         vestingBase3.initiateClawback();
 
         // skip to a "far" weeks worth of time
         vm.warp(block.timestamp + ONE_YEAR);
 
         // cc vests eligible weeks (1 weeks) (4 total weeks released at this point)
-        vm.prank(OPTIMISM_EOA);
-        vestingBase3.vest(OPTIMISM_EOA);
+        vm.prank(beneficiary);
+        vestingBase3.vest(beneficiary);
 
         // assert amounts vested are correct
         assertEq(
             vestingBase3.amountClawedBack(),
             (TEST_AMOUNT * 1 weeks) / 5 weeks
         );
-        assertEq(kwenta.balanceOf(OPTIMISM_EOA), (TEST_AMOUNT * 4 weeks) / 5 weeks);
+        assertEq(kwenta.balanceOf(beneficiary), (TEST_AMOUNT * 4 weeks) / 5 weeks);
     }
 
     /**
@@ -863,7 +868,7 @@ contract VestingTest is Test {
 
         // claim staking rewards and move them to escrow
         uint256 preEscrowBal = kwenta.balanceOf(OPTIMISM_REWARD_ESCROW_V2);
-        vm.prank(OPTIMISM_EOA);
+        vm.prank(beneficiary);
         vestingBase3.harvestRewards();
         uint256 postEscrowBal = kwenta.balanceOf(OPTIMISM_REWARD_ESCROW_V2);
 
@@ -881,26 +886,26 @@ contract VestingTest is Test {
         // skip 5 weeks
         vm.warp(block.timestamp + 5 weeks);
 
-        vm.prank(OPTIMISM_EOA);
+        vm.prank(beneficiary);
         vestingBase3.harvestRewards();
 
         // transfer to DAO
-        vm.prank(OPTIMISM_EOA);
-        vestingBase3.transferAccruedRewards(entryIDs, OPTIMISM_PDAO);
+        vm.prank(beneficiary);
+        vestingBase3.transferAccruedRewards(entryIDs, owner);
 
         //make sure EOA can't vest now
-        uint256 preEOABal = kwenta.balanceOf(OPTIMISM_EOA);
-        vm.prank(OPTIMISM_EOA);
-        vestingBase3.vestEscrowed(entryIDs, OPTIMISM_EOA);
-        uint256 postEOABal = kwenta.balanceOf(OPTIMISM_EOA);
+        uint256 preEOABal = kwenta.balanceOf(beneficiary);
+        vm.prank(beneficiary);
+        vestingBase3.vestEscrowed(entryIDs, beneficiary);
+        uint256 postEOABal = kwenta.balanceOf(beneficiary);
         // expect no change (postEOABal = preEOABal)
         assertEq(postEOABal, preEOABal);
 
         //make sure DAO can vest
-        uint256 preDAOBal = kwenta.balanceOf(OPTIMISM_PDAO);
-        vm.prank(OPTIMISM_PDAO);
+        uint256 preDAOBal = kwenta.balanceOf(owner);
+        vm.prank(owner);
         escrow.vest(entryIDs);
-        uint256 postDAOBal = kwenta.balanceOf(OPTIMISM_PDAO);
+        uint256 postDAOBal = kwenta.balanceOf(owner);
         // expect increase (postDAOBal > preDAOBal)
         assertGt(postDAOBal, preDAOBal);
     }
@@ -912,7 +917,7 @@ contract VestingTest is Test {
         // compound rewards (harvest and stake)
         uint256 preStakedBal = IStakingRewardsV2(OPTIMISM_STAKING_REWARDS_V2)
             .balanceOf(address(vestingBase3));
-        vm.prank(OPTIMISM_EOA);
+        vm.prank(beneficiary);
         vestingBase3.compoundRewards();
         uint256 postStakedBal = IStakingRewardsV2(OPTIMISM_STAKING_REWARDS_V2)
             .balanceOf(address(vestingBase3));
@@ -927,13 +932,13 @@ contract VestingTest is Test {
         vm.warp(block.timestamp + 5 weeks);
 
         // claim staking rewards and move them to escrow
-        vm.prank(OPTIMISM_EOA);
+        vm.prank(beneficiary);
         vestingBase3.harvestRewards();
 
         // stake rewards that were escrowed above
         uint256 preStakedBal = IStakingRewardsV2(OPTIMISM_STAKING_REWARDS_V2)
             .balanceOf(address(vestingBase3));
-        vm.prank(OPTIMISM_EOA);
+        vm.prank(beneficiary);
         vestingBase3.stakeEscrowed();
         uint256 postStakedBal = IStakingRewardsV2(OPTIMISM_STAKING_REWARDS_V2)
             .balanceOf(address(vestingBase3));
@@ -952,14 +957,14 @@ contract VestingTest is Test {
         vm.warp(block.timestamp + 5 weeks);
 
         // claim staking rewards and move them to escrow
-        vm.prank(OPTIMISM_EOA);
+        vm.prank(beneficiary);
         vestingBase3.harvestRewards();
 
         // vest rewards that were escrowed above
-        uint256 preEOABal = kwenta.balanceOf(OPTIMISM_EOA);
-        vm.prank(OPTIMISM_EOA);
-        vestingBase3.vestEscrowed(entryIDs, OPTIMISM_EOA);
-        uint256 postEOABal = kwenta.balanceOf(OPTIMISM_EOA);
+        uint256 preEOABal = kwenta.balanceOf(beneficiary);
+        vm.prank(beneficiary);
+        vestingBase3.vestEscrowed(entryIDs, beneficiary);
+        uint256 postEOABal = kwenta.balanceOf(beneficiary);
 
         // expect increase (postEOABal > preEOABal)
         assertGt(postEOABal, preEOABal);
@@ -980,7 +985,7 @@ contract VestingTest is Test {
         vm.warp(block.timestamp + time);
 
         // claim staking rewards and move them to escrow
-        vm.prank(OPTIMISM_EOA);
+        vm.prank(beneficiary);
         vestingBase3.harvestRewards();
 
         // skip to random time to vest rewards
@@ -989,10 +994,10 @@ contract VestingTest is Test {
         vm.warp(block.timestamp + time2);
 
         // vest rewards that were escrowed above
-        uint256 preEOABal = kwenta.balanceOf(OPTIMISM_EOA);
-        vm.prank(OPTIMISM_EOA);
-        vestingBase3.vestEscrowed(entryIDs, OPTIMISM_EOA);
-        uint256 postEOABal = kwenta.balanceOf(OPTIMISM_EOA);
+        uint256 preEOABal = kwenta.balanceOf(beneficiary);
+        vm.prank(beneficiary);
+        vestingBase3.vestEscrowed(entryIDs, beneficiary);
+        uint256 postEOABal = kwenta.balanceOf(beneficiary);
 
         // expect increase (postEOABal > preEOABal)
         assertGt(postEOABal, preEOABal);
@@ -1003,23 +1008,23 @@ contract VestingTest is Test {
         vm.warp(block.timestamp + 2 weeks);
 
         // cc vests 2 weeks
-        vm.prank(OPTIMISM_EOA);
-        vestingBase3.vest(OPTIMISM_EOA);
+        vm.prank(beneficiary);
+        vestingBase3.vest(beneficiary);
 
         // claim staking rewards and move them to escrow
-        vm.prank(OPTIMISM_EOA);
+        vm.prank(beneficiary);
         vestingBase3.harvestRewards();
 
         // stake rewards that were escrowed above
-        vm.prank(OPTIMISM_EOA);
+        vm.prank(beneficiary);
         vestingBase3.stakeEscrowed();
 
         // try to vest again
         vm.expectRevert(
             abi.encodeWithSelector(VestingBase3.NoEligibleTokens.selector)
         );
-        vm.prank(OPTIMISM_EOA);
-        vestingBase3.vest(OPTIMISM_EOA);
+        vm.prank(beneficiary);
+        vestingBase3.vest(beneficiary);
     }
 
     function testStakeEscrowedDoesNotImpactVest() public {
@@ -1027,29 +1032,29 @@ contract VestingTest is Test {
         vm.warp(block.timestamp + 2 weeks);
 
         // claim staking rewards and move them to escrow
-        vm.prank(OPTIMISM_EOA);
+        vm.prank(beneficiary);
         vestingBase3.harvestRewards();
 
         // stake rewards that were escrowed above
-        vm.prank(OPTIMISM_EOA);
+        vm.prank(beneficiary);
         vestingBase3.stakeEscrowed();
 
         // skip 2 weeks
         vm.warp(block.timestamp + 2 weeks);
 
         // cc vests 2 weeks
-        vm.prank(OPTIMISM_EOA);
-        vestingBase3.vest(OPTIMISM_EOA);
+        vm.prank(beneficiary);
+        vestingBase3.vest(beneficiary);
 
         // skip 2 more weeks
         vm.warp(block.timestamp + 2 weeks);
 
         // cc vests 4 more weeks (total of 6 weeks released now)
-        vm.prank(OPTIMISM_EOA);
-        vestingBase3.vest(OPTIMISM_EOA);
+        vm.prank(beneficiary);
+        vestingBase3.vest(beneficiary);
 
         // EOA should only have 6 weeks of token
-        assertEq(kwenta.balanceOf(OPTIMISM_EOA), (6 weeks * TEST_AMOUNT) / 52 weeks);
+        assertEq(kwenta.balanceOf(beneficiary), (6 weeks * TEST_AMOUNT) / 52 weeks);
 
         // EOA should have more than remaining week(s) of token staked
         // due to staking the escrowed rewards
@@ -1080,11 +1085,11 @@ contract VestingTest is Test {
     }
 
     function predictAddressForProxy(
-        uint256 salt,
-        address beneficiary,
-        uint256 startDate,
-        uint256 vestingAmount,
-        uint256 duration
+        uint256 _salt,
+        address _beneficiary,
+        uint256 _startDate,
+        uint256 _vestingAmount,
+        uint256 _duration
     ) public view returns (address) {
         // bytecode of vestingBase to be deployed
         bytes memory baseBytes = abi.encodePacked(
@@ -1093,11 +1098,11 @@ contract VestingTest is Test {
                 address(factory),
                 abi.encodeWithSelector(
                     VestingBase3(address(0)).initialize.selector,
-                    OPTIMISM_PDAO,
-                    beneficiary,
-                    startDate,
-                    vestingAmount,
-                    duration
+                    owner,
+                    _beneficiary,
+                    _startDate,
+                    _vestingAmount,
+                    _duration
                 )
             )
         );
@@ -1107,7 +1112,7 @@ contract VestingTest is Test {
             abi.encodePacked(
                 bytes1(0xff), // 0
                 address(factory), // address of factory contract
-                salt + 1, // salt
+                _salt + 1, // salt
                 keccak256(baseBytes) // bytecode of contract to be deployed
             )
         );
@@ -1117,49 +1122,49 @@ contract VestingTest is Test {
     }
 
     function deployVestingProxy(
-        uint256 vestingAmount,
-        uint256 duration,
-        address beneficiary,
-        uint256 startDate
+        uint256 _vestingAmount,
+        uint256 _duration,
+        address _beneficiary,
+        uint256 _startDate
     ) internal {
         // attach kwenta to correct address
         kwenta = Kwenta(OPTIMISM_KWENTA);
 
         // mint kwenta to DAO
-        mintKwentaTo(OPTIMISM_PDAO, vestingAmount);
+        mintKwentaTo(owner, _vestingAmount);
 
         // deploy vestingBase implementation
-        vestingBaseImplementation = new VestingBase3({
+        vestingBase3Implementation = new VestingBase3({
             _stakingRewards: address(OPTIMISM_STAKING_REWARDS_V2),
             _rewardEscrow: address(OPTIMISM_REWARD_ESCROW_V2),
             _kwenta: OPTIMISM_KWENTA
         });
 
         // deploy factory
-        vm.prank(OPTIMISM_PDAO);
+        vm.prank(owner);
         factory = new VestingFactoryBeacon({
             _kwenta: OPTIMISM_KWENTA,
-            _adminDAO: OPTIMISM_PDAO,
+            _adminDAO: owner,
             _stakingRewards: address(OPTIMISM_STAKING_REWARDS_V2),
             _rewardEscrow: address(OPTIMISM_REWARD_ESCROW_V2),
-            _implementation: address(vestingBaseImplementation)
+            _implementation: address(vestingBase3Implementation)
         });
 
         // approve factory to spend kwenta
-        increaseKwentaAllowanceFor(OPTIMISM_PDAO, address(factory), vestingAmount);
+        increaseKwentaAllowanceFor(owner, address(factory), _vestingAmount);
 
         // generate vestingBase data (beneficiary, startDate, vesting amount)
         address[] memory a = new address[](1);
-        a[0] = beneficiary;
+        a[0] = _beneficiary;
         uint256[] memory b = new uint256[](1);
-        b[0] = startDate;
+        b[0] = _startDate;
         uint256[] memory c = new uint256[](1);
-        c[0] = vestingAmount;
+        c[0] = _vestingAmount;
         uint256[] memory d = new uint256[](1);
-        d[0] = duration;
+        d[0] = _duration;
 
         // deploy vestingBase
-        vm.prank(OPTIMISM_PDAO);
+        vm.prank(owner);
         factory.createVestingPackage({
             _beneficiary: a,
             _startDate: b,
@@ -1168,6 +1173,6 @@ contract VestingTest is Test {
         });
 
         // set vestingBase internally
-        vestingBase3 = VestingBase3(factory.getVestingProxyAddresses(OPTIMISM_EOA)[0]);
+        vestingBase3 = VestingBase3(factory.getVestingProxyAddresses(beneficiary)[0]);
     }
 }
