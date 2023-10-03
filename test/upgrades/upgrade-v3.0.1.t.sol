@@ -62,9 +62,7 @@ contract VestingV301UpgradeTest is Test {
 
     /// @notice make sure the factory upgraded to the new implementation
     function testUpgradedImplementationAddress() public {
-        // upgrade
-        vm.prank(owner);
-        factory.upgradeTo(address(vestingBaseV301Implementation));
+        applyUpgrade();
 
         assertEq(
             factory.implementation(),
@@ -96,8 +94,7 @@ contract VestingV301UpgradeTest is Test {
         uint amountClawedBackBefore = vestingBase3.amountClawedBack();
 
         // upgrade
-        vm.prank(owner);
-        factory.upgradeTo(address(vestingBaseV301Implementation));
+        applyUpgrade();
 
         // check state did not change
         assertEq(vestingAmountBefore, vestingBase3.vestingAmount());
@@ -109,6 +106,8 @@ contract VestingV301UpgradeTest is Test {
     }
 
     function testCanStillVest() public {
+        applyUpgrade();
+
         vm.warp(block.timestamp + 2 weeks);
         uint256 balanceBefore = kwenta.balanceOf(beneficiary);
         vm.prank(beneficiary);
@@ -117,15 +116,35 @@ contract VestingV301UpgradeTest is Test {
     }
 
     function testCanStillApproveOperator() public {
+        applyUpgrade();
+
         vm.prank(beneficiary);
         vestingBase3.approveOperator(address(1), true);
-        assertTrue(stakingRewardsV2.operatorApprovals(address(vestingBase3), address(1)));
+        assertTrue(
+            stakingRewardsV2.operatorApprovals(
+                address(vestingBase3),
+                address(1)
+            )
+        );
     }
 
     function testCanStillHarvestRewards() public {
         uint256 balanceBefore = rewardEscrowV2.balanceOf(address(vestingBase3));
         vm.prank(beneficiary);
         vestingBase3.harvestRewards();
-        assertEq(rewardEscrowV2.balanceOf(address(vestingBase3)), balanceBefore + 1);
+        assertEq(
+            rewardEscrowV2.balanceOf(address(vestingBase3)),
+            balanceBefore + 1
+        );
+    }
+
+    /*//////////////////////////////////////////////////////////////
+                                HELPERS
+    //////////////////////////////////////////////////////////////*/
+
+    function applyUpgrade() internal {
+        // upgrade
+        vm.prank(owner);
+        factory.upgradeTo(address(vestingBaseV301Implementation));
     }
 }
