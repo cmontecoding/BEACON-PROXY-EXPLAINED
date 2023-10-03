@@ -170,6 +170,18 @@ contract VestingV301UpgradeTest is Test {
         assertEq(stakingRewardsV2.unstakedEscrowedBalanceOf(address(vestingBase3)), 0);
     }
 
+    function testCanStillStakeEscrowed() public {
+        applyUpgrade();
+
+        uint256 balanceBefore = rewardEscrowV2.balanceOf(address(vestingBase3));
+
+        vm.prank(beneficiary);
+        vestingBase3.harvestRewards();
+        vm.prank(beneficiary);
+        vestingBase3.stakeEscrowed();
+        assertEq(stakingRewardsV2.unstakedEscrowedBalanceOf(address(vestingBase3)), 0);
+    }
+
     /*//////////////////////////////////////////////////////////////
                                 HELPERS
     //////////////////////////////////////////////////////////////*/
