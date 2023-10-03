@@ -23,6 +23,8 @@ contract VestingBase3Test is DefaultStakingV2Setup {
     //////////////////////////////////////////////////////////////*/
 
     function setUp() public override {
+        goForward(4 weeks);
+
         super.setUp();
         adminDAO = createUser();
 
@@ -754,7 +756,7 @@ contract VestingBase3Test is DefaultStakingV2Setup {
     }
 
     function testCannotRevokePackageTooLate() public {
-        goForward(1 weeks);
+        goForward(1 weeks + 1);
 
         vm.prank(adminDAO);
         vm.expectRevert(VestingBase3.PackageUnlocked.selector);
