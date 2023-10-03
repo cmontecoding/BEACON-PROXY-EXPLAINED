@@ -16,21 +16,18 @@ import "../utils/Constants.t.sol";
 
 contract VestingV301UpgradeTest is Test {
     // contracts
+    VestingBase3 internal vestingBaseV301Implementation;
     VestingFactoryBeacon internal factory;
     VestingBase3 internal vestingBase3Implementation;
-    VestingBase3 internal vestingBaseV301Implementation;
     VestingBase3 internal vestingBase3;
     Kwenta internal kwenta;
     RewardEscrowV2 internal rewardEscrowV2;
     StakingRewardsV2 internal stakingRewardsV2;
     ISupplySchedule internal supplySchedule;
-    address internal owner;
 
-    // events we test for
-    event PackageCreated(
-        address indexed vestingBaseAddress,
-        address indexed beneficiary
-    );
+    // addresses
+    address internal owner;
+    address internal beneficiary;
 
     /*//////////////////////////////////////////////////////////////
                                  SETUP
@@ -46,8 +43,11 @@ contract VestingV301UpgradeTest is Test {
         factory = VestingFactoryBeacon(OPTIMISM_VESTING_FACTORY_BEACON);
         vestingBase3Implementation = VestingBase3(factory.implementation());
         owner = factory.owner();
+        beneficiary = OPTIMISM_V3_BENEFICIARY_ADDRESS;
 
-        address[] memory packages = factory.getVestingProxyAddresses(OPTIMISM_V3_BENEFICIARY_ADDRESS);
+        address[] memory packages = factory.getVestingProxyAddresses(
+            beneficiary
+        );
         assertEq(packages.length, 1);
         vestingBase3 = VestingBase3(packages[0]);
 
@@ -86,25 +86,25 @@ contract VestingV301UpgradeTest is Test {
     }
 
     /// @notice make sure the state did not change from the upgrade
-    function testUpgrade() public {
+    function testStateUnchanged() public {
         // record state prior to upgrade
-        uint vestingAmount = vestingBase3.vestingAmount();
-        uint startDate = vestingBase3.startDate();
-        uint duration = vestingBase3.duration();
-        address beneficiary = vestingBase3.beneficiary();
-        uint amountClaimed = vestingBase3.amountClaimed();
-        uint amountClawedBack = vestingBase3.amountClawedBack();
+        uint vestingAmountBefore = vestingBase3.vestingAmount();
+        uint startDateBefore = vestingBase3.startDate();
+        uint durationBefore = vestingBase3.duration();
+        address beneficiaryBefore = vestingBase3.beneficiary();
+        uint amountClaimedBefore = vestingBase3.amountClaimed();
+        uint amountClawedBackBefore = vestingBase3.amountClawedBack();
 
         // upgrade
         vm.prank(owner);
         factory.upgradeTo(address(vestingBaseV301Implementation));
 
         // check state did not change
-        assertEq(vestingAmount, vestingBase3.vestingAmount());
-        assertEq(startDate, vestingBase3.startDate());
-        assertEq(duration, vestingBase3.duration());
-        assertEq(beneficiary, vestingBase3.beneficiary());
-        assertEq(amountClaimed, vestingBase3.amountClaimed());
-        assertEq(amountClawedBack, vestingBase3.amountClawedBack());
+        assertEq(vestingAmountBefore, vestingBase3.vestingAmount());
+        assertEq(startDateBefore, vestingBase3.startDate());
+        assertEq(durationBefore, vestingBase3.duration());
+        assertEq(beneficiaryBefore, vestingBase3.beneficiary());
+        assertEq(amountClaimedBefore, vestingBase3.amountClaimed());
+        assertEq(amountClawedBackBefore, vestingBase3.amountClawedBack());
     }
 }
