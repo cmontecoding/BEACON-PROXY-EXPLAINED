@@ -91,6 +91,9 @@ contract VestingBase3 is Owned, Initializable {
     /// @notice package is unlocked and cannot be revoked
     error PackageUnlocked();
 
+    /// @notice cannot deploy a fully mature package
+    error PackageAlreadyMature();
+
     /*//////////////////////////////////////////////////////////////
                              AUTH MODIFIERS
     //////////////////////////////////////////////////////////////*/
@@ -153,6 +156,8 @@ contract VestingBase3 is Owned, Initializable {
         uint256 _vestingAmount,
         uint256 _duration
     ) external payable initializer {
+        if (block.timestamp >= _startDate + _duration) revert PackageAlreadyMature();
+
         // set package owner
         owner = _adminDAO;
 
