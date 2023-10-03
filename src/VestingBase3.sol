@@ -17,6 +17,8 @@ contract VestingBase3 is Owned, Initializable {
                           CONSTANTS/IMMUTABLES
     //////////////////////////////////////////////////////////////*/
 
+    uint256 constant public LOCK_PERIOD = 1 weeks;
+
     // CONTRACTS //////////////////////////////////////////
 
     /// @notice $KWENTA token on OE
@@ -58,6 +60,9 @@ contract VestingBase3 is Owned, Initializable {
     /// @notice indicates whether the clawbacked funds have been withdrawn
     bool public clawbackFundsWithdrawn;
 
+    /// @notice time of contract deployment
+    uint256 public deploymentTime;
+
     /*//////////////////////////////////////////////////////////////
                                 ERRORS
     //////////////////////////////////////////////////////////////*/
@@ -77,7 +82,14 @@ contract VestingBase3 is Owned, Initializable {
     /// @notice prevent owner from calling clawBackUnvestedKwenta() more than once
     error CanOnlyClawBackOnce();
 
+    /// @notice must initiate the clawback before reclaiming funds
     error ClawbackNotInitiated();
+
+    /// @notice package is locked and cannot be claimed
+    error PackageLocked();
+
+    /// @notice package is unlocked and cannot be revoked
+    error PackageUnlocked();
 
     /*//////////////////////////////////////////////////////////////
                              AUTH MODIFIERS
@@ -118,6 +130,8 @@ contract VestingBase3 is Owned, Initializable {
         STAKING_REWARDS = IStakingRewardsV2(_stakingRewards);
         REWARD_ESCROW = IRewardEscrowV2(_rewardEscrow);
         KWENTA = ERC20(_kwenta);
+
+        deploymentTime = block.timestamp;
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -308,6 +322,8 @@ contract VestingBase3 is Owned, Initializable {
     /// @notice unstakes ALL available $KWENTA
     /// @param _address: address vested $KWENTA is sent to
     function vest(address _address) external onlyBeneficiary {
+        if (block.timestamp <= deploymentTime + LOCK_PERIOD) revert PackageLocked();
+
         // get count of eligible tokens that can be vested
         uint256 amountAvailable = getAmountAvailable();
 
@@ -353,6 +369,18 @@ contract VestingBase3 is Owned, Initializable {
     /*//////////////////////////////////////////////////////////////
                             ADMIN DAO AUTH 
     //////////////////////////////////////////////////////////////*/
+
+    /// @notice A package can be fully revoked and all funds reclaimed by the owner within the first 1 week
+    /// @notice this is in case the admin dao accidentally creates a package with incorrect data such as a wrong start date
+    function revokePackage() external onlyOwner {
+        if (block.timestamp > deploymentTime + LOCK_PERIOD) revert PackageUnlocked();
+        if (packageIsVoid()) revert CanOnlyClawBackOnce();
+
+        /// @dev amount claimed will always be over zero, as nothing can be vested with the package locked
+        assert(amountClaimed == 0);
+
+        amountClawedBack = vestingAmount;
+    }
 
     /// @notice clawing back will unstake $KWENTA and return $KWENTA to the owner
     /// @dev can only be called by AdminDAO (i.e. owner)
