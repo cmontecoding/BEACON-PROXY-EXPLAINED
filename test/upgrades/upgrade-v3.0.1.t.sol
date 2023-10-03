@@ -204,6 +204,20 @@ contract VestingV301UpgradeTest is Test {
         assertEq(vestingBase3.beneficiary(), address(1));
     }
 
+    function testCanStillClawback() public {
+        applyUpgrade();
+
+        uint256 balanceBefore = kwenta.balanceOf(owner);
+        vm.prank(owner);
+        vestingBase3.initiateClawback();
+
+        vm.warp(block.timestamp + 2 weeks);
+        vm.prank(owner);
+        vestingBase3.withdrawClawedbackFunds();
+
+        assertGt(kwenta.balanceOf(owner), balanceBefore);
+    }
+
     /*//////////////////////////////////////////////////////////////
                                 HELPERS
     //////////////////////////////////////////////////////////////*/
