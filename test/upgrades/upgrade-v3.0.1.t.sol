@@ -107,4 +107,18 @@ contract VestingV301UpgradeTest is Test {
         assertEq(amountClaimedBefore, vestingBase3.amountClaimed());
         assertEq(amountClawedBackBefore, vestingBase3.amountClawedBack());
     }
+
+    function testCanStillVest() public {
+        vm.warp(block.timestamp + 2 weeks);
+        uint256 balanceBefore = kwenta.balanceOf(beneficiary);
+        vm.prank(beneficiary);
+        vestingBase3.vest(beneficiary);
+        assertGt(kwenta.balanceOf(beneficiary), balanceBefore);
+    }
+
+    function testCanStillApproveOperator() public {
+        vm.prank(beneficiary);
+        vestingBase3.approveOperator(address(1), true);
+        assertTrue(stakingRewardsV2.operatorApprovals(address(vestingBase3), address(1)));
+    }
 }
