@@ -426,7 +426,12 @@ contract VestingBase3Test is DefaultStakingV2Setup {
     }
 
     /// @notice vest immediately - should fail
-    function testVestImmediately() public {
+    function testCannotVestZero() public {
+        goForward(2 weeks);
+
+        vm.prank(user1);
+        vestingBase3.vest(user1);
+
         vm.prank(user1);
         vm.expectRevert(
             abi.encodeWithSelector(VestingBase3.NoEligibleTokens.selector)
@@ -729,6 +734,23 @@ contract VestingBase3Test is DefaultStakingV2Setup {
 
         vm.expectRevert("UNAUTHORIZED");
         vestingBase3.withdrawClawedbackFunds();
+    }
+
+    function testCanRevokePackage() public {
+        goForward(6 days);
+
+        vm.prank(adminDAO);
+        vestingBase3.revokePackage();
+
+        assertEq(vestingBase3.vestingAmount(), vestingBase3.amountClawedBack());
+
+        goForward(2 weeks);
+
+        uint256 balanceBefore = kwenta.balanceOf(adminDAO);
+        vm.prank(adminDAO);
+        vestingBase3.withdrawClawedbackFunds();
+        uint256 balanceAfter = kwenta.balanceOf(adminDAO);
+        assertEq(balanceAfter, balanceBefore + vestingBase3.vestingAmount());
     }
 
     /*//////////////////////////////////////////////////////////////
