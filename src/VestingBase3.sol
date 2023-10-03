@@ -265,11 +265,7 @@ contract VestingBase3 is Owned, Initializable {
     /// @notice see if package is void (clawed back)
     /// @return bool with true meaning package is void
     function packageIsVoid() public view returns (bool) {
-        if (amountClawedBack != 0) {
-            return true;
-        } else {
-            return false;
-        }
+        return amountClawedBack != 0;
     }
 
     /*//////////////////////////////////////////////////////////////
