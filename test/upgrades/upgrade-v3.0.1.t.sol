@@ -129,6 +129,8 @@ contract VestingV301UpgradeTest is Test {
     }
 
     function testCanStillHarvestRewards() public {
+        applyUpgrade();
+
         uint256 balanceBefore = rewardEscrowV2.balanceOf(address(vestingBase3));
         vm.prank(beneficiary);
         vestingBase3.harvestRewards();
@@ -139,6 +141,8 @@ contract VestingV301UpgradeTest is Test {
     }
 
     function testCanStillTransferRewards() public {
+        applyUpgrade();
+
         uint256 id = rewardEscrowV2.nextEntryId();
 
         vm.prank(beneficiary);
@@ -150,6 +154,20 @@ contract VestingV301UpgradeTest is Test {
         vm.prank(beneficiary);
         vestingBase3.transferAccruedRewards(entryIDs, address(1));
         assertEq(rewardEscrowV2.balanceOf(address(1)), 1);
+    }
+
+    function testCanStillCompound() public {
+        applyUpgrade();
+
+        uint256 balanceBefore = rewardEscrowV2.balanceOf(address(vestingBase3));
+
+        vm.prank(beneficiary);
+        vestingBase3.compoundRewards();
+        assertEq(
+            rewardEscrowV2.balanceOf(address(vestingBase3)),
+            balanceBefore + 1
+        );
+        assertEq(stakingRewardsV2.unstakedEscrowedBalanceOf(address(vestingBase3)), 0);
     }
 
     /*//////////////////////////////////////////////////////////////
