@@ -105,16 +105,6 @@ contract VestingV301UpgradeTest is Test {
         assertEq(amountClawedBackBefore, vestingBase3.amountClawedBack());
     }
 
-    function testCanStillVest() public {
-        applyUpgrade();
-
-        vm.warp(block.timestamp + 2 weeks);
-        uint256 balanceBefore = kwenta.balanceOf(beneficiary);
-        vm.prank(beneficiary);
-        vestingBase3.vest(beneficiary);
-        assertGt(kwenta.balanceOf(beneficiary), balanceBefore);
-    }
-
     function testCanStillApproveOperator() public {
         applyUpgrade();
 
@@ -183,6 +173,8 @@ contract VestingV301UpgradeTest is Test {
     }
 
     function testCanStillVestEscrowed() public {
+        applyUpgrade();
+
         uint256[] memory entryIDs = rewardEscrowV2.getAccountVestingEntryIDs(address(vestingBase3), 0, 1000);
         assertGt(entryIDs.length, 0);
 
@@ -192,6 +184,24 @@ contract VestingV301UpgradeTest is Test {
         vestingBase3.vestEscrowed(entryIDs, beneficiary);
 
         assertGt(kwenta.balanceOf(beneficiary), kwentaBefore);
+    }
+
+    function testCanStillVest() public {
+        applyUpgrade();
+
+        vm.warp(block.timestamp + 2 weeks);
+        uint256 balanceBefore = kwenta.balanceOf(beneficiary);
+        vm.prank(beneficiary);
+        vestingBase3.vest(beneficiary);
+        assertGt(kwenta.balanceOf(beneficiary), balanceBefore);
+    }
+
+    function testCanStillTransferBeneficiaryOwnership() public {
+        applyUpgrade();
+
+        vm.prank(beneficiary);
+        vestingBase3.transferBeneficiaryOwnershipTo(address(1));
+        assertEq(vestingBase3.beneficiary(), address(1));
     }
 
     /*//////////////////////////////////////////////////////////////
