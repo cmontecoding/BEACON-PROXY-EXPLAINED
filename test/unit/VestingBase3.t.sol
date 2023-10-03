@@ -781,6 +781,14 @@ contract VestingBase3Test is DefaultStakingV2Setup {
         vestingBase3.vest(user1);
     }
 
+    function testRevokeIsOnlyOwner() public {
+        goForward(2 days);
+
+        vm.expectRevert("UNAUTHORIZED");
+        vm.prank(address(1234));
+        vestingBase3.revokePackage();
+    }
+
     /*//////////////////////////////////////////////////////////////
                         AFTER CLAWBACK MODIFIER
     //////////////////////////////////////////////////////////////*/
