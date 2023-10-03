@@ -753,6 +753,14 @@ contract VestingBase3Test is DefaultStakingV2Setup {
         assertEq(balanceAfter, balanceBefore + vestingBase3.vestingAmount());
     }
 
+    function testCannotRevokePackageTooLate() public {
+        goForward(1 weeks);
+
+        vm.prank(adminDAO);
+        vm.expectRevert(VestingBase3.PackageUnlocked.selector);
+        vestingBase3.revokePackage();
+    }
+
     /*//////////////////////////////////////////////////////////////
                         AFTER CLAWBACK MODIFIER
     //////////////////////////////////////////////////////////////*/
