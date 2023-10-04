@@ -377,7 +377,7 @@ contract VestingBase3 is Owned, Initializable {
         if (block.timestamp > deploymentTime + LOCK_PERIOD) revert PackageUnlocked();
         if (packageIsVoid()) revert CanOnlyClawBackOnce();
 
-        /// @dev amount claimed will always be over zero, as nothing can be vested with the package locked
+        /// @dev amount claimed will always be zero, as nothing can be vested with the package locked
         assert(amountClaimed == 0);
 
         amountClawedBack = vestingAmount;
