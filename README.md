@@ -69,8 +69,11 @@ VestingFactory (for VestingBase)
 VestingFactoryBeacon (for VestingBase3)
 > 0x03C926329D432e2f7a2e99212183bfD055401551
 
-VestingBase3 (for VestingBase3)
+VestingBase3 (for VestingBase3) v3.0.0
 > 0xD6fc79c3De003494c4D26Aa1df41dE926C3e4C1F
+
+VestingBase3 (for VestingBase3) v3.0.1
+> 0xa1F54Fb12e1f548876D38B96D88D08dcE950caA8
 
 #### Optimism Goerli
 VestingFactory 
