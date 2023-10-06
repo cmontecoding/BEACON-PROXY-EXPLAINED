@@ -9,27 +9,14 @@ import {Kwenta} from "../../lib/token/contracts/Kwenta.sol";
 import {Test} from "../../lib/forge-std/src/Test.sol";
 import {VestingBase3} from "../../src/VestingBase3.sol";
 import {VestingFactoryBeacon} from "../../src/VestingFactoryBeacon.sol";
-
-address constant KWENTA = 0xDA0C33402Fc1e10d18c532F0Ed9c1A6c5C9e386C;
-address constant STAKING_REWARDS_V2_IMPLEMENTATION = 0xE0aD43191312D6220DE64aFA54dbdD6982991A87;
-address constant STAKING_REWARDS_V2_PROXY = 0x3e5371D909Bf1996c95e9D179b0Bc91C26fb1279;
-address constant REWARD_ESCROW_V2_IMPLEMENTATION = 0x0A34aee61770b3cE293Fb17CfC9d4a7F70945260;
-address constant REWARD_ESCROW_V2_PROXY = 0xf211F298C6985fF4cF6f9488e065292B818163F8;
-address constant SUPPLY_SCHEDULE = 0x671423b2e8a99882FD14BbD07e90Ae8B64A0E63A;
-address constant DAO = 0xC2ecD777d06FFDF8B3179286BEabF52B67E9d991;
-address constant EOA = 0x42f9134E9d3Bf7eEE1f8A5Ac2a4328B059E7468c;
-uint256 constant TEST_AMOUNT = 10_000 ether;
-uint256 constant ONE_YEAR = 52 weeks;
-
-// BLOCK_NUMBER corresponds to Jun-12-2023 04:28:08 PM +UTC
-uint256 constant BLOCK_NUMBER = 10_579_610;
+import "../utils/Constants.t.sol";
 
 contract VestingUpgradeTest is Test {
     // contracts
     VestingFactoryBeacon public factory;
-    VestingBase3 public vestingBase;
-    VestingBase3 public vestingBase3V2;
-    VestingBase3 public proxy;
+    VestingBase3 public vestingBase3Implementation;
+    VestingBase3 public vestingBase3V2Implementation;
+    VestingBase3 public vestingBase3;
     Kwenta public kwenta;
     ISupplySchedule public supplySchedule;
 
@@ -44,19 +31,19 @@ contract VestingUpgradeTest is Test {
     //////////////////////////////////////////////////////////////*/
 
     function setUp() public {
-        vm.rollFork(BLOCK_NUMBER);
-        supplySchedule = ISupplySchedule(SUPPLY_SCHEDULE);
+        vm.rollFork(OPTIMISM_BLOCK_NUMBER);
+        supplySchedule = ISupplySchedule(OPTIMISM_SUPPLY_SCHEDULE);
         deployVestingProxy({
             vestingAmount: TEST_AMOUNT,
             duration: ONE_YEAR,
-            beneficiary: EOA,
+            beneficiary: OPTIMISM_EOA,
             startDate: block.timestamp
         });
         // deploy V2 implementation
-        vestingBase3V2 = new VestingBase3({
-            _stakingRewards: address(STAKING_REWARDS_V2_PROXY),
-            _rewardEscrow: address(REWARD_ESCROW_V2_PROXY),
-            _kwenta: KWENTA
+        vestingBase3V2Implementation = new VestingBase3({
+            _stakingRewards: address(OPTIMISM_STAKING_REWARDS_V2),
+            _rewardEscrow: address(OPTIMISM_REWARD_ESCROW_V2),
+            _kwenta: OPTIMISM_KWENTA
         });
     }
 
@@ -67,37 +54,52 @@ contract VestingUpgradeTest is Test {
     /// @notice make sure the factory upgraded to the new implementation
     function testUpgradedImplementationAddress() public {
         // upgrade
-        vm.prank(DAO);
-        factory.upgradeTo(address(vestingBase3V2));
-        assertEq(factory.implementation(), address(vestingBase3V2));
-        assertTrue(address(vestingBase3V2) != address(vestingBase));
+        vm.prank(OPTIMISM_PDAO);
+        factory.upgradeTo(address(vestingBase3V2Implementation));
+        assertEq(
+            factory.implementation(),
+            address(vestingBase3V2Implementation)
+        );
+        assertTrue(
+            address(vestingBase3V2Implementation) !=
+                address(vestingBase3Implementation)
+        );
 
-        assertEq(factory.implementation(), address(vestingBase3V2));
+        assertEq(
+            factory.implementation(),
+            address(vestingBase3V2Implementation)
+        );
     }
 
     /// @notice make sure the state did not change from the upgrade
     function testUpgrade() public {
         // record state prior to upgrade
-        uint vestingAmount = proxy.vestingAmount();
-        uint startDate = proxy.startDate(); 
-        uint duration = proxy.duration(); 
-        address beneficiary = proxy.beneficiary(); 
-        uint amountClaimed = proxy.amountClaimed(); 
-        uint amountClawedBack = proxy.amountClawedBack();     
+        uint vestingAmount = vestingBase3.vestingAmount();
+        uint startDate = vestingBase3.startDate();
+        uint duration = vestingBase3.duration();
+        address beneficiary = vestingBase3.beneficiary();
+        uint amountClaimed = vestingBase3.amountClaimed();
+        uint amountClawedBack = vestingBase3.amountClawedBack();
 
         // upgrade
-        vm.prank(DAO);
-        factory.upgradeTo(address(vestingBase3V2));
-        assertEq(factory.implementation(), address(vestingBase3V2));
-        assertTrue(address(vestingBase3V2) != address(vestingBase));
+        vm.prank(OPTIMISM_PDAO);
+        factory.upgradeTo(address(vestingBase3V2Implementation));
+        assertEq(
+            factory.implementation(),
+            address(vestingBase3V2Implementation)
+        );
+        assertTrue(
+            address(vestingBase3V2Implementation) !=
+                address(vestingBase3Implementation)
+        );
 
         // check state did not change
-        assertEq(vestingAmount, proxy.vestingAmount());
-        assertEq(startDate, proxy.startDate());
-        assertEq(duration, proxy.duration());
-        assertEq(beneficiary, proxy.beneficiary());
-        assertEq(amountClaimed, proxy.amountClaimed());
-        assertEq(amountClawedBack, proxy.amountClawedBack());
+        assertEq(vestingAmount, vestingBase3.vestingAmount());
+        assertEq(startDate, vestingBase3.startDate());
+        assertEq(duration, vestingBase3.duration());
+        assertEq(beneficiary, vestingBase3.beneficiary());
+        assertEq(amountClaimed, vestingBase3.amountClaimed());
+        assertEq(amountClawedBack, vestingBase3.amountClawedBack());
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -105,8 +107,8 @@ contract VestingUpgradeTest is Test {
     //////////////////////////////////////////////////////////////*/
 
     function mintKwentaTo(address dest, uint256 amount) public {
-        vm.prank(SUPPLY_SCHEDULE);
-        kwenta.mint(dest, amount);
+        vm.prank(OPTIMISM_TREASURY_DAO);
+        kwenta.transfer(dest, amount);
     }
 
     function increaseKwentaAllowanceFor(
@@ -132,7 +134,7 @@ contract VestingUpgradeTest is Test {
                 address(factory),
                 abi.encodeWithSelector(
                     VestingBase3(address(0)).initialize.selector,
-                    DAO,
+                    OPTIMISM_PDAO,
                     beneficiary,
                     startDate,
                     vestingAmount,
@@ -162,30 +164,30 @@ contract VestingUpgradeTest is Test {
         uint256 startDate
     ) internal {
         // attach kwenta to correct address
-        kwenta = Kwenta(KWENTA);
+        kwenta = Kwenta(OPTIMISM_KWENTA);
 
         // mint kwenta to DAO
-        mintKwentaTo(DAO, vestingAmount);
+        mintKwentaTo(OPTIMISM_PDAO, vestingAmount);
 
         // deploy proxy implementation
-        vestingBase = new VestingBase3({
-            _stakingRewards: address(STAKING_REWARDS_V2_PROXY),
-            _rewardEscrow: address(REWARD_ESCROW_V2_PROXY),
-            _kwenta: KWENTA
+        vestingBase3Implementation = new VestingBase3({
+            _stakingRewards: address(OPTIMISM_STAKING_REWARDS_V2),
+            _rewardEscrow: address(OPTIMISM_REWARD_ESCROW_V2),
+            _kwenta: OPTIMISM_KWENTA
         });
 
         // deploy factory
-        vm.prank(DAO);
+        vm.prank(OPTIMISM_PDAO);
         factory = new VestingFactoryBeacon({
-            _kwenta: KWENTA,
-            _adminDAO: DAO,
-            _stakingRewards: address(STAKING_REWARDS_V2_PROXY),
-            _rewardEscrow: address(REWARD_ESCROW_V2_PROXY),
-            _implementation: address(vestingBase)
+            _kwenta: OPTIMISM_KWENTA,
+            _adminDAO: OPTIMISM_PDAO,
+            _stakingRewards: address(OPTIMISM_STAKING_REWARDS_V2),
+            _rewardEscrow: address(OPTIMISM_REWARD_ESCROW_V2),
+            _implementation: address(vestingBase3Implementation)
         });
 
         // approve factory to spend kwenta
-        increaseKwentaAllowanceFor(DAO, address(factory), vestingAmount);
+        increaseKwentaAllowanceFor(OPTIMISM_PDAO, address(factory), vestingAmount);
 
         // generate proxy data (beneficiary, startDate, vesting amount)
         address[] memory a = new address[](1);
@@ -198,7 +200,7 @@ contract VestingUpgradeTest is Test {
         d[0] = duration;
 
         // deploy proxy
-        vm.prank(DAO);
+        vm.prank(OPTIMISM_PDAO);
         factory.createVestingPackage({
             _beneficiary: a,
             _startDate: b,
@@ -207,6 +209,6 @@ contract VestingUpgradeTest is Test {
         });
 
         // set proxy internally
-        proxy = VestingBase3(factory.getVestingProxyAddresses(EOA)[0]);
+        vestingBase3 = VestingBase3(factory.getVestingProxyAddresses(OPTIMISM_EOA)[0]);
     }
 }

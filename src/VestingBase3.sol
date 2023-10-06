@@ -17,6 +17,8 @@ contract VestingBase3 is Owned, Initializable {
                           CONSTANTS/IMMUTABLES
     //////////////////////////////////////////////////////////////*/
 
+    uint256 constant public LOCK_PERIOD = 1 weeks;
+
     // CONTRACTS //////////////////////////////////////////
 
     /// @notice $KWENTA token on OE
@@ -28,7 +30,9 @@ contract VestingBase3 is Owned, Initializable {
     /// @notice Kwenta's RewardEscrow contract
     IRewardEscrowV2 private immutable REWARD_ESCROW;
 
-    // PACKAGE DETAILS ////////////////////////////////////
+    /*//////////////////////////////////////////////////////////////
+                            PACKAGE DETAILS
+    //////////////////////////////////////////////////////////////*/
 
     /// @notice total amount of $KWENTA token in package
     uint256 public vestingAmount;
@@ -53,6 +57,12 @@ contract VestingBase3 is Owned, Initializable {
     /// @notice number of tokens which have been clawed back by the owner (adminDAO)
     uint256 public amountClawedBack;
 
+    /// @notice indicates whether the clawbacked funds have been withdrawn
+    bool public clawbackFundsWithdrawn;
+
+    /// @notice time of contract deployment
+    uint256 public deploymentTime;
+
     /*//////////////////////////////////////////////////////////////
                                 ERRORS
     //////////////////////////////////////////////////////////////*/
@@ -72,8 +82,20 @@ contract VestingBase3 is Owned, Initializable {
     /// @notice prevent owner from calling clawBackUnvestedKwenta() more than once
     error CanOnlyClawBackOnce();
 
+    /// @notice must initiate the clawback before reclaiming funds
+    error ClawbackNotInitiated();
+
+    /// @notice package is locked and cannot be claimed
+    error PackageLocked();
+
+    /// @notice package is unlocked and cannot be revoked
+    error PackageUnlocked();
+
+    /// @notice cannot deploy a fully mature package
+    error PackageAlreadyMature();
+
     /*//////////////////////////////////////////////////////////////
-                             BENEFICIARY AUTH
+                             AUTH MODIFIERS
     //////////////////////////////////////////////////////////////*/
 
     // restricts function access to beneficiary address
@@ -82,6 +104,15 @@ contract VestingBase3 is Owned, Initializable {
             revert NotBeneficiary();
         }
 
+        _;
+    }
+
+    modifier onlyBeneficiaryThenOwnerAfterClawback() {
+        if (amountClawedBack > 0) {
+            // only allow the owner access after clawback
+            if (msg.sender != owner) revert("UNAUTHORIZED");
+            // only allow beneficiary before clawback
+        } else if (msg.sender != beneficiary) revert NotBeneficiary();
         _;
     }
 
@@ -123,6 +154,8 @@ contract VestingBase3 is Owned, Initializable {
         uint256 _vestingAmount,
         uint256 _duration
     ) external payable initializer {
+        if (block.timestamp >= _startDate + _duration) revert PackageAlreadyMature();
+
         // set package owner
         owner = _adminDAO;
 
@@ -135,6 +168,8 @@ contract VestingBase3 is Owned, Initializable {
         // approve and stake $KWENTA
         KWENTA.approve(address(STAKING_REWARDS), _vestingAmount);
         STAKING_REWARDS.stake(_vestingAmount);
+
+        deploymentTime = block.timestamp;
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -230,11 +265,7 @@ contract VestingBase3 is Owned, Initializable {
     /// @notice see if package is void (clawed back)
     /// @return bool with true meaning package is void
     function packageIsVoid() public view returns (bool) {
-        if (amountClawedBack != 0) {
-            return true;
-        } else {
-            return false;
-        }
+        return amountClawedBack != 0;
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -242,12 +273,15 @@ contract VestingBase3 is Owned, Initializable {
     //////////////////////////////////////////////////////////////*/
 
     /// @notice approves operator on behalf of beneficiary
-    function approveOperator(address _operator, bool _approved) external payable onlyBeneficiary {
+    function approveOperator(
+        address _operator,
+        bool _approved
+    ) external onlyBeneficiaryThenOwnerAfterClawback {
         STAKING_REWARDS.approveOperator(_operator, _approved);
     }
 
     /// @notice puts rewards in escrow on behalf of beneficiary
-    function harvestRewards() external payable onlyBeneficiary {
+    function harvestRewards() external onlyBeneficiary {
         _harvestRewards();
     }
 
@@ -257,17 +291,17 @@ contract VestingBase3 is Owned, Initializable {
     function transferAccruedRewards(
         uint256[] calldata _entryIDs,
         address _address
-    ) external payable onlyBeneficiary {
+    ) external onlyBeneficiary {
         REWARD_ESCROW.bulkTransferFrom(address(this), _address, _entryIDs);
     }
 
     /// @notice harvest rewards and stake them on behalf of beneficiary
-    function compoundRewards() external payable onlyBeneficiary {
+    function compoundRewards() external onlyBeneficiaryThenOwnerAfterClawback {
         STAKING_REWARDS.compound();
     }
 
     /// @notice stakes escrowed $KWENTA
-    function stakeEscrowed() external payable onlyBeneficiary {
+    function stakeEscrowed() external onlyBeneficiaryThenOwnerAfterClawback {
         _stakeEscrowed();
     }
 
@@ -277,7 +311,7 @@ contract VestingBase3 is Owned, Initializable {
     function vestEscrowed(
         uint256[] calldata _entryIDs,
         address _address
-    ) external payable onlyBeneficiary {
+    ) external onlyBeneficiary {
         // vest claimable $KWENTA which sends vested amount to this address
         /// @dev RewardEscrow emits Vested Event
         REWARD_ESCROW.vest(_entryIDs);
@@ -288,7 +322,9 @@ contract VestingBase3 is Owned, Initializable {
 
     /// @notice unstakes ALL available $KWENTA
     /// @param _address: address vested $KWENTA is sent to
-    function vest(address _address) external payable onlyBeneficiary {
+    function vest(address _address) external onlyBeneficiary {
+        if (block.timestamp <= deploymentTime + LOCK_PERIOD) revert PackageLocked();
+
         // get count of eligible tokens that can be vested
         uint256 amountAvailable = getAmountAvailable();
 
@@ -327,7 +363,7 @@ contract VestingBase3 is Owned, Initializable {
     /// @param _newBeneficiary: address for new beneficiary
     function transferBeneficiaryOwnershipTo(
         address _newBeneficiary
-    ) external payable onlyBeneficiary {
+    ) external onlyBeneficiary {
         beneficiary = _newBeneficiary;
     }
 
@@ -335,10 +371,22 @@ contract VestingBase3 is Owned, Initializable {
                             ADMIN DAO AUTH 
     //////////////////////////////////////////////////////////////*/
 
+    /// @notice A package can be fully revoked and all funds reclaimed by the owner within the first 1 week
+    /// @notice this is in case the admin dao accidentally creates a package with incorrect data such as a wrong start date
+    function voidPackage() external onlyOwner {
+        if (block.timestamp > deploymentTime + LOCK_PERIOD) revert PackageUnlocked();
+        if (packageIsVoid()) revert CanOnlyClawBackOnce();
+
+        /// @dev amount claimed will always be zero, as nothing can be vested with the package locked
+        assert(amountClaimed == 0);
+
+        amountClawedBack = vestingAmount;
+    }
+
     /// @notice clawing back will unstake $KWENTA and return $KWENTA to the owner
     /// @dev can only be called by AdminDAO (i.e. owner)
     /// @dev does NOT include unclaimed KWENTA which is eligible for vesting
-    function clawBackUnvestedKwenta() external payable onlyOwner {
+    function initiateClawback() external onlyOwner {
         // ensure only called once
         if (packageIsVoid()) revert CanOnlyClawBackOnce();
 
@@ -353,11 +401,21 @@ contract VestingBase3 is Owned, Initializable {
 
         // update internal accounting of owner vesting
         amountClawedBack = outstanding;
+    }
+
+    /// @notice Withdraws the clawed back funds to the owner.
+    /// @dev Only the owner can call this function.
+    /// @dev The clawback must have been initiated and the funds must not have been withdrawn before.
+    function withdrawClawedbackFunds() external onlyOwner {
+        if (amountClawedBack == 0) revert ClawbackNotInitiated();
+        if (clawbackFundsWithdrawn) revert CanOnlyClawBackOnce();
+
+        clawbackFundsWithdrawn = true;
 
         // vest token(s) (i.e. unstake it and send to this address)
-        STAKING_REWARDS.unstake(outstanding);
+        STAKING_REWARDS.unstake(amountClawedBack);
 
         // send vested $KWENTA to _address
-        KWENTA.transfer(owner, outstanding);
+        KWENTA.transfer(owner, amountClawedBack);
     }
 }
