@@ -10,7 +10,7 @@ import "../../../test/utils/Constants.t.sol";
 
 /// @dev steps to deploy on Optimism:
 /// (1) load the variables in the .env file via `source .env`
-/// (2) run `forge script script/upgrades/v3.1.0/Upgrade.s.sol:UpgradeVestingPackagesOptimism --rpc-url $OPTIMISM_RPC_URL --broadcast -vvvv`
+/// (2) run `forge script script/upgrades/v3.0.1/Upgrade.s.sol:UpgradeVestingPackagesOptimism --rpc-url $OPTIMISM_RPC_URL --broadcast -vvvv`
 /// (3) Vesting Beacon Factory owner (i.e. Kwenta pDAO) will need to call `upgradeTo` on the Factory with the address of the new VestingBase implementation
 contract UpgradeVestingPackagesOptimism is Script {
     function run() public {
