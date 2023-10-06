@@ -738,11 +738,11 @@ contract VestingBase3Test is DefaultStakingV2Setup {
         vestingBase3.withdrawClawedbackFunds();
     }
 
-    function testCanRevokePackage() public {
+    function testCanVoidPackage() public {
         goForward(6 days);
 
         vm.prank(adminDAO);
-        vestingBase3.revokePackage();
+        vestingBase3.voidPackage();
 
         assertEq(vestingBase3.vestingAmount(), vestingBase3.amountClawedBack());
 
@@ -755,22 +755,22 @@ contract VestingBase3Test is DefaultStakingV2Setup {
         assertEq(balanceAfter, balanceBefore + vestingBase3.vestingAmount());
     }
 
-    function testCannotRevokePackageTooLate() public {
+    function testCannotVoidPackageTooLate() public {
         goForward(1 weeks + 1);
 
         vm.prank(adminDAO);
         vm.expectRevert(VestingBase3.PackageUnlocked.selector);
-        vestingBase3.revokePackage();
+        vestingBase3.voidPackage();
     }
 
-    function testCannotRevokePackageTwice() public {
+    function testCannotVoidPackageTwice() public {
         goForward(1 days);
 
         vm.prank(adminDAO);
-        vestingBase3.revokePackage();
+        vestingBase3.voidPackage();
         vm.prank(adminDAO);
         vm.expectRevert(VestingBase3.CanOnlyClawBackOnce.selector);
-        vestingBase3.revokePackage();
+        vestingBase3.voidPackage();
     }
 
     function testCannotVestWithinLockPeriod() public {
@@ -788,7 +788,7 @@ contract VestingBase3Test is DefaultStakingV2Setup {
 
         vm.expectRevert("UNAUTHORIZED");
         vm.prank(address(1234));
-        vestingBase3.revokePackage();
+        vestingBase3.voidPackage();
     }
 
     function testCannotDeployFullyMaturePackage() public {

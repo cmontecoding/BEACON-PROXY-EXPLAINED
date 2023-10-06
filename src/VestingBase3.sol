@@ -373,7 +373,7 @@ contract VestingBase3 is Owned, Initializable {
 
     /// @notice A package can be fully revoked and all funds reclaimed by the owner within the first 1 week
     /// @notice this is in case the admin dao accidentally creates a package with incorrect data such as a wrong start date
-    function revokePackage() external onlyOwner {
+    function voidPackage() external onlyOwner {
         if (block.timestamp > deploymentTime + LOCK_PERIOD) revert PackageUnlocked();
         if (packageIsVoid()) revert CanOnlyClawBackOnce();
 

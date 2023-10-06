@@ -167,8 +167,6 @@ contract VestingV301UpgradeTest is Test {
     function testCanStillStakeEscrowed() public {
         applyUpgrade();
 
-        uint256 balanceBefore = rewardEscrowV2.balanceOf(address(vestingBase3));
-
         vm.prank(beneficiary);
         vestingBase3.harvestRewards();
         vm.prank(beneficiary);
@@ -226,12 +224,12 @@ contract VestingV301UpgradeTest is Test {
                          TEST NEW FUNCTIONALITY
     //////////////////////////////////////////////////////////////*/
 
-    function testRevokePackageNotAllowed() public {
+    function testVoidPackageNotAllowed() public {
         applyUpgrade();
 
         vm.prank(owner);
         vm.expectRevert(VestingBase3.PackageUnlocked.selector);
-        vestingBase3.revokePackage();
+        vestingBase3.voidPackage();
     }
 
     /*//////////////////////////////////////////////////////////////
