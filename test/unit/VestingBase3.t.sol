@@ -737,6 +737,21 @@ contract VestingBase3Test is DefaultStakingV2Setup {
         assertEq(stakedEscrow, 0);
     }
 
+    function testUnstakeEscrowOnlyBeneficiary() public {
+        addNewRewardsToStakingRewardsV2(10 ether);
+        goForward(26 weeks);
+
+        vm.prank(user1);
+        vestingBase3.harvestRewards();
+        vm.prank(user1);
+        vestingBase3.stakeEscrowed();
+        goForward(2 weeks);
+
+        uint256 stakedEscrow = stakingRewardsV2.escrowedBalanceOf(address(vestingBase3));
+        vm.expectRevert(VestingBase3.NotBeneficiary.selector);
+        vestingBase3.unstakeEscrow(stakedEscrow);
+    }
+
     function testInitiateClawbackOnlyOwner() public {
         goForward(26 weeks);
 
