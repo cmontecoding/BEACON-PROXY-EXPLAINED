@@ -724,9 +724,7 @@ contract VestingBase3Test is DefaultStakingV2Setup {
         goForward(26 weeks);
 
         vm.prank(user1);
-        vestingBase3.harvestRewards();
-        vm.prank(user1);
-        vestingBase3.stakeEscrowed();
+        vestingBase3.compoundRewards();
         goForward(2 weeks);
 
         uint256 stakedEscrow = stakingRewardsV2.escrowedBalanceOf(address(vestingBase3));
@@ -742,9 +740,7 @@ contract VestingBase3Test is DefaultStakingV2Setup {
         goForward(26 weeks);
 
         vm.prank(user1);
-        vestingBase3.harvestRewards();
-        vm.prank(user1);
-        vestingBase3.stakeEscrowed();
+        vestingBase3.compoundRewards();
         goForward(2 weeks);
 
         uint256 stakedEscrow = stakingRewardsV2.escrowedBalanceOf(address(vestingBase3));
