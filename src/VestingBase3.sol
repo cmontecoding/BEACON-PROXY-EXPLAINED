@@ -305,6 +305,10 @@ contract VestingBase3 is Owned, Initializable {
         _stakeEscrowed();
     }
 
+    function unstakeEscrow(uint256 amount) external onlyBeneficiary {
+        STAKING_REWARDS.unstakeEscrow(amount);
+    }
+
     /// @notice vest escrowed $KWENTA at any point when available
     /// @param _entryIDs: escrow entry id('s)
     /// @param _address: address vested $KWENTA is sent to
