@@ -4,7 +4,6 @@ pragma solidity ^0.8.18;
 import {RewardEscrowV2} from "../lib/token/contracts/RewardEscrowV2.sol";
 import {StakingRewardsV2} from "../lib/token/contracts/StakingRewardsV2.sol";
 import {Ownable2Step} from "lib/openzeppelin-contracts/contracts/access/Ownable2Step.sol";
-import "./VestingBase3.sol";
 
 /// @title Staking Manager
 /// @author Thomas Harper
