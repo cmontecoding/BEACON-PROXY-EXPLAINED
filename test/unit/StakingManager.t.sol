@@ -72,4 +72,30 @@ contract StakingManagerTest is UnitTestUtils {
     function test_owner_set() public {
         assertEq(user1, stakingManager.owner());
     }
+
+    function test_add_operator_only_owner() public {
+        vm.expectRevert("Ownable: caller is not the owner");
+        stakingManager.addOperator(user2);
+    }
+
+    function test_add_operator() public {
+        vm.prank(user1);
+        stakingManager.addOperator(user2);
+
+        assertTrue(stakingManager.operators(user2));
+    }
+
+    function test_remove_operator_only_owner() public {
+        vm.expectRevert("Ownable: caller is not the owner");
+        stakingManager.removeOperator(user2);
+    }
+
+    function test_remove_operator() public {
+        vm.prank(user1);
+        stakingManager.addOperator(user2);
+        vm.prank(user1);
+        stakingManager.removeOperator(user2);
+
+        assertFalse(stakingManager.operators(user2));
+    }
 }
