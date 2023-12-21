@@ -58,6 +58,11 @@ contract StakingManagerTest is UnitTestUtils {
             address(stakingRewardsV2),
             address(user1)
         );
+
+        for (uint256 i = 0; i < vestingContracts.length; i++) {
+            vm.prank(user1);
+            vestingContracts[i].approveOperator(address(stakingManager), true);
+        }
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -172,5 +177,45 @@ contract StakingManagerTest is UnitTestUtils {
         assertEq(stakingManager.numStakers(), 2);
         assertEq(stakingManager.stakers(0), vestingContractAddresses[0]);
         assertEq(stakingManager.stakers(1), vestingContractAddresses[2]);
+    }
+
+    function test_multi_compound_only_operator() public {
+        vm.expectRevert(StakingManager.Unauthorized.selector);
+        stakingManager.multiCompound();
+    }
+
+    function test_multi_compound() public {
+        warpAndMint(2 weeks);
+        warpAndMint(2 weeks);
+
+        vm.prank(user1);
+        stakingManager.setStakers(vestingContractAddresses);
+
+        uint256 before1 = stakingRewardsV2.escrowedBalanceOf(
+            vestingContractAddresses[0]
+        );
+        uint256 before2 = stakingRewardsV2.escrowedBalanceOf(
+            vestingContractAddresses[1]
+        );
+        uint256 before3 = stakingRewardsV2.escrowedBalanceOf(
+            vestingContractAddresses[2]
+        );
+
+        vm.prank(user1);
+        stakingManager.multiCompound();
+
+        uint256 after1 = stakingRewardsV2.escrowedBalanceOf(
+            vestingContractAddresses[0]
+        );
+        uint256 after2 = stakingRewardsV2.escrowedBalanceOf(
+            vestingContractAddresses[1]
+        );
+        uint256 after3 = stakingRewardsV2.escrowedBalanceOf(
+            vestingContractAddresses[2]
+        );
+
+        assertGt(after1, before1);
+        assertGt(after2, before2);
+        assertGt(after3, before3);
     }
 }
