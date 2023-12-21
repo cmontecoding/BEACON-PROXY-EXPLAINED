@@ -33,6 +33,14 @@ contract StakingManager is Ownable2Step {
         _transferOwnership(_owner);
     }
 
+    function numStakers() external view returns (uint256) {
+        return stakers.length;
+    }
+
+    function viewStakers() external view returns (address[] memory) {
+        return stakers;
+    }
+
     function addOperator(address _operator) external onlyOwner {
         operators[_operator] = true;
     }

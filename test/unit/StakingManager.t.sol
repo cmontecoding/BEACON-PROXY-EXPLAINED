@@ -121,4 +121,30 @@ contract StakingManagerTest is UnitTestUtils {
             assertEq(stakingManager.stakers(i), vestingContractAddresses[i]);
         }
     }
+
+    function test_view_stakers() public {
+        vm.prank(user1);
+        stakingManager.setStakers(vestingContractAddresses);
+
+        address[] memory stakers = stakingManager.viewStakers();
+
+        for (uint256 i = 0; i < vestingContractAddresses.length; i++) {
+            assertEq(stakers[i], vestingContractAddresses[i]);
+        }
+    }
+
+    function test_add_staker_only_owner() public {
+        vm.expectRevert("Ownable: caller is not the owner");
+        stakingManager.addStaker(vestingContractAddresses[0]);
+    }
+
+    function test_add_staker() public {
+        assertEq(stakingManager.numStakers(), 0);
+
+        vm.prank(user1);
+        stakingManager.addStaker(vestingContractAddresses[0]);
+
+        assertEq(stakingManager.stakers(0), vestingContractAddresses[0]);
+        assertEq(stakingManager.numStakers(), 1);
+    }
 }
