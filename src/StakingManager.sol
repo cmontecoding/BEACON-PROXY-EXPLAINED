@@ -9,21 +9,23 @@ import {Ownable2Step} from "lib/openzeppelin-contracts/contracts/access/Ownable2
 /// @author Thomas Harper
 /// @notice Helps when managing multiple vesting contracts and staking position
 contract StakingManager is Ownable2Step {
+    /*//////////////////////////////////////////////////////////////
+                               IMMUTABLES
+    //////////////////////////////////////////////////////////////*/
+
     StakingRewardsV2 public immutable stakingRewardsV2;
     RewardEscrowV2 public immutable rewardEscrowV2;
+
+    /*//////////////////////////////////////////////////////////////
+                                 STATE
+    //////////////////////////////////////////////////////////////*/
 
     mapping(address => bool) public operators;
     address[] public stakers;
 
-    error Unauthorized();
-
-    modifier onlyOperator() {
-        if (msg.sender == owner() || operators[msg.sender]) {
-            _;
-        } else {
-            revert Unauthorized();
-        }
-    }
+    /*//////////////////////////////////////////////////////////////
+                              CONSTRUCTOR
+    //////////////////////////////////////////////////////////////*/
 
     constructor(address _stakingRewardsV2, address _owner) {
         stakingRewardsV2 = StakingRewardsV2(_stakingRewardsV2);
@@ -33,13 +35,21 @@ contract StakingManager is Ownable2Step {
         _transferOwnership(_owner);
     }
 
-    function numStakers() external view returns (uint256) {
-        return stakers.length;
+    /*//////////////////////////////////////////////////////////////
+                               MODIFIERS
+    //////////////////////////////////////////////////////////////*/
+
+    modifier onlyOperator() {
+        if (msg.sender == owner() || operators[msg.sender]) {
+            _;
+        } else {
+            revert Unauthorized();
+        }
     }
 
-    function viewStakers() external view returns (address[] memory) {
-        return stakers;
-    }
+    /*//////////////////////////////////////////////////////////////
+                             OPERATOR LOGIC
+    //////////////////////////////////////////////////////////////*/
 
     function addOperator(address _operator) external onlyOwner {
         operators[_operator] = true;
@@ -49,6 +59,18 @@ contract StakingManager is Ownable2Step {
         delete operators[_operator];
     }
 
+    /*//////////////////////////////////////////////////////////////
+                              STAKER LOGIC
+    //////////////////////////////////////////////////////////////*/
+
+    function numStakers() external view returns (uint256) {
+        return stakers.length;
+    }
+
+    function viewStakers() external view returns (address[] memory) {
+        return stakers;
+    }
+
     function setStakers(address[] memory _stakers) external onlyOwner {
         stakers = _stakers;
     }
@@ -56,6 +78,10 @@ contract StakingManager is Ownable2Step {
     function addStaker(address _staker) external onlyOwner {
         stakers.push(_staker);
     }
+
+    /*//////////////////////////////////////////////////////////////
+                           COMPOUNDING LOGIC
+    //////////////////////////////////////////////////////////////*/
 
     function removeStaker(address _staker) external onlyOwner {
         for (uint256 i = 0; i < stakers.length; i++) {
@@ -89,4 +115,10 @@ contract StakingManager is Ownable2Step {
         );
         stakingRewardsV2.stakeEscrowOnBehalf(_to, unstakedEscrow);
     }
+
+    /*//////////////////////////////////////////////////////////////
+                                 ERRORS
+    //////////////////////////////////////////////////////////////*/
+
+    error Unauthorized();
 }
