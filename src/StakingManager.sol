@@ -84,11 +84,10 @@ contract StakingManager is Ownable2Step {
             if (staker != _to) {
                 rewardEscrowV2.transferFrom(staker, _to, nextEntryId + i);
             }
-
-            uint256 unstakedEscrow = stakingRewardsV2.unstakedEscrowedBalanceOf(
-                _to
-            );
-            stakingRewardsV2.stakeEscrowOnBehalf(_to, unstakedEscrow);
         }
+        uint256 unstakedEscrow = stakingRewardsV2.unstakedEscrowedBalanceOf(
+            _to
+        );
+        stakingRewardsV2.stakeEscrowOnBehalf(_to, unstakedEscrow);
     }
 }
