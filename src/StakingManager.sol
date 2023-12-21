@@ -21,8 +21,9 @@ contract StakingManager is Ownable2Step {
     modifier onlyOperator() {
         if (msg.sender == owner() || operators[msg.sender]) {
             _;
+        } else {
+            revert Unauthorized();
         }
-        revert Unauthorized();
     }
 
     constructor(address _stakingRewardsV2, address _owner) {
