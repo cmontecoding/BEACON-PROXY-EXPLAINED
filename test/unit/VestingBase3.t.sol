@@ -408,6 +408,61 @@ contract VestingBase3Test is UnitTestUtils {
         assertTrue(vestingBase3.packageIsVoid());
     }
 
+    // set approval for all
+
+    function testSetApprovalForAllOnlyBeneficiary() public {
+        vm.expectRevert(VestingBase3.NotBeneficiary.selector);
+        vestingBase3.setApprovalForAll(user2, true);
+    }
+
+    function testSetApprovalForAll() public {
+        addNewRewardsToStakingRewardsV2(10 ether);
+        goForward(26 weeks);
+
+        vm.prank(user1);
+        vestingBase3.setApprovalForAll(user2, true);
+
+        uint256 entryId = rewardEscrowV2.nextEntryId();
+
+        vm.prank(user1);
+        vestingBase3.harvestRewards();
+
+        assertEq(rewardEscrowV2.balanceOf(user2), 0);
+
+        vm.prank(user2);
+        rewardEscrowV2.transferFrom(
+            address(vestingBase3),
+            user2,
+            entryId
+        );
+
+        assertEq(rewardEscrowV2.balanceOf(user2), 1);
+    }
+
+    function testSetApprovalForAllOff() public {
+        addNewRewardsToStakingRewardsV2(10 ether);
+        goForward(26 weeks);
+
+        vm.prank(user1);
+        vestingBase3.setApprovalForAll(user2, true);
+
+        vm.prank(user1);
+        vestingBase3.setApprovalForAll(user2, false);
+
+        uint256 entryId = rewardEscrowV2.nextEntryId();
+
+        vm.prank(user1);
+        vestingBase3.harvestRewards();
+
+        vm.expectRevert("ERC721: caller is not token owner or approved");
+        vm.prank(user2);
+        rewardEscrowV2.transferFrom(
+            address(vestingBase3),
+            user2,
+            entryId
+        );
+    }
+
     // vest
 
     /// @notice vest after 2 weeks
