@@ -62,7 +62,15 @@ contract StakingManagerTest is UnitTestUtils {
         for (uint256 i = 0; i < vestingContracts.length; i++) {
             vm.prank(user1);
             vestingContracts[i].approveOperator(address(stakingManager), true);
+            vm.prank(user1);
+            vestingContracts[i].setApprovalForAll(
+                address(stakingManager),
+                true
+            );
         }
+
+        vm.prank(user1);
+        stakingRewardsV2.approveOperator(address(stakingManager), true);
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -299,5 +307,49 @@ contract StakingManagerTest is UnitTestUtils {
         assertEq(after3, before3);
 
         assertGt(user1After, user1Before);
+        assertEq(rewardEscrowV2.balanceOf(user1), 3);
+    }
+
+    function test_multi_compound_to_with_operator() public {
+        vm.prank(user1);
+        stakingManager.addOperator(user3);
+
+        warpAndMint(2 weeks);
+        warpAndMint(2 weeks);
+
+        vm.prank(user1);
+        stakingManager.setStakers(vestingContractAddresses);
+
+        uint256 user1Before = stakingRewardsV2.escrowedBalanceOf(user1);
+        uint256 before1 = stakingRewardsV2.escrowedBalanceOf(
+            vestingContractAddresses[0]
+        );
+        uint256 before2 = stakingRewardsV2.escrowedBalanceOf(
+            vestingContractAddresses[1]
+        );
+        uint256 before3 = stakingRewardsV2.escrowedBalanceOf(
+            vestingContractAddresses[2]
+        );
+
+        vm.prank(user3);
+        stakingManager.multiCompoundTo(user1);
+
+        uint256 user1After = stakingRewardsV2.escrowedBalanceOf(user1);
+        uint256 after1 = stakingRewardsV2.escrowedBalanceOf(
+            vestingContractAddresses[0]
+        );
+        uint256 after2 = stakingRewardsV2.escrowedBalanceOf(
+            vestingContractAddresses[1]
+        );
+        uint256 after3 = stakingRewardsV2.escrowedBalanceOf(
+            vestingContractAddresses[2]
+        );
+
+        assertEq(after1, before1);
+        assertEq(after2, before2);
+        assertEq(after3, before3);
+
+        assertGt(user1After, user1Before);
+        assertEq(rewardEscrowV2.balanceOf(user1), 3);
     }
 }
