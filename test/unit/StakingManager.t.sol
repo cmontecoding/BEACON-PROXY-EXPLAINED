@@ -256,4 +256,48 @@ contract StakingManagerTest is UnitTestUtils {
         assertGt(after2, before2);
         assertGt(after3, before3);
     }
+
+    function test_multi_compound_to_only_operator() public {
+        vm.expectRevert(StakingManager.Unauthorized.selector);
+        stakingManager.multiCompoundTo(user1);
+    }
+
+    function test_multi_compound_to() public {
+        warpAndMint(2 weeks);
+        warpAndMint(2 weeks);
+
+        vm.prank(user1);
+        stakingManager.setStakers(vestingContractAddresses);
+
+        uint256 user1Before = stakingRewardsV2.escrowedBalanceOf(user1);
+        uint256 before1 = stakingRewardsV2.escrowedBalanceOf(
+            vestingContractAddresses[0]
+        );
+        uint256 before2 = stakingRewardsV2.escrowedBalanceOf(
+            vestingContractAddresses[1]
+        );
+        uint256 before3 = stakingRewardsV2.escrowedBalanceOf(
+            vestingContractAddresses[2]
+        );
+
+        vm.prank(user1);
+        stakingManager.multiCompoundTo(user1);
+
+        uint256 user1After = stakingRewardsV2.escrowedBalanceOf(user1);
+        uint256 after1 = stakingRewardsV2.escrowedBalanceOf(
+            vestingContractAddresses[0]
+        );
+        uint256 after2 = stakingRewardsV2.escrowedBalanceOf(
+            vestingContractAddresses[1]
+        );
+        uint256 after3 = stakingRewardsV2.escrowedBalanceOf(
+            vestingContractAddresses[2]
+        );
+
+        assertEq(after1, before1);
+        assertEq(after2, before2);
+        assertEq(after3, before3);
+
+        assertGt(user1After, user1Before);
+    }
 }
