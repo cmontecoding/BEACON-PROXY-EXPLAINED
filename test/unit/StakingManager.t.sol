@@ -14,6 +14,9 @@ import {console} from "../../lib/forge-std/src/console.sol";
 contract StakingManagerTest is UnitTestUtils {
     StakingManager internal stakingManager;
 
+    VestingBase3[] internal vestingContracts;
+    address[] internal vestingContractAddresses;
+
     /*//////////////////////////////////////////////////////////////
                             SETUP
     //////////////////////////////////////////////////////////////*/
@@ -30,6 +33,8 @@ contract StakingManagerTest is UnitTestUtils {
             beneficiary: user1,
             startDate: block.timestamp
         });
+        vestingContracts.push(vestingBase3);
+        vestingContractAddresses.push(address(vestingBase3));
 
         deployVestingProxy({
             vestingAmount: TEST_AMOUNT,
@@ -37,6 +42,8 @@ contract StakingManagerTest is UnitTestUtils {
             beneficiary: user1,
             startDate: block.timestamp
         });
+        vestingContracts.push(vestingBase3);
+        vestingContractAddresses.push(address(vestingBase3));
 
         deployVestingProxy({
             vestingAmount: TEST_AMOUNT,
@@ -44,6 +51,8 @@ contract StakingManagerTest is UnitTestUtils {
             beneficiary: user1,
             startDate: block.timestamp
         });
+        vestingContracts.push(vestingBase3);
+        vestingContractAddresses.push(address(vestingBase3));
 
         stakingManager = new StakingManager(
             address(stakingRewardsV2),
@@ -97,5 +106,19 @@ contract StakingManagerTest is UnitTestUtils {
         stakingManager.removeOperator(user2);
 
         assertFalse(stakingManager.operators(user2));
+    }
+
+    function test_set_stakers_only_owner() public {
+        vm.expectRevert("Ownable: caller is not the owner");
+        stakingManager.setStakers(vestingContractAddresses);
+    }
+
+    function test_set_stakers() public {
+        vm.prank(user1);
+        stakingManager.setStakers(vestingContractAddresses);
+
+        for (uint256 i = 0; i < vestingContractAddresses.length; i++) {
+            assertEq(stakingManager.stakers(i), vestingContractAddresses[i]);
+        }
     }
 }
