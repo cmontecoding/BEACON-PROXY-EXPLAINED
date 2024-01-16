@@ -228,6 +228,17 @@ contract VestingV303UpgradeTest is Test {
         vestingBase3.voidPackage();
     }
 
+    function testCanStillUpgrade() public {
+        applyUpgrade();
+
+        // deploy new implementation
+        UpgradeVestingPackagesOptimism upgradeScript = new UpgradeVestingPackagesOptimism();
+        VestingBase3 newImpl = VestingBase3(upgradeScript.upgrade());
+
+        vm.prank(owner);
+        factory.upgradeTo(address(newImpl));
+    }
+
     /*//////////////////////////////////////////////////////////////
                          TEST NEW FUNCTIONALITY
     //////////////////////////////////////////////////////////////*/
