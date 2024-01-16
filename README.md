@@ -78,6 +78,9 @@ VestingBase3 (for VestingBase3) v3.0.1
 VestingBase3 (for VestingBase3) v3.0.2
 > 0xda38F9cBAa43b65cFd0bAE94f9Dbc7EF932e9dAA
 
+VestingBase3 (for VestingBase3) v3.0.3
+> 0x7381bB080D05f8d313a566f20B029D0E8DCDe095
+
 #### Optimism Goerli
 VestingFactory 
 > 0xf37b7e3933d3b8b1eec60112ac073fc7d3b5cb9e
