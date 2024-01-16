@@ -2,7 +2,7 @@
 pragma solidity ^0.8.19;
 
 import {ERC20} from "../lib/solmate/src/tokens/ERC20.sol";
-import {IRewardEscrowV2} from "../lib/token/contracts/interfaces/IRewardEscrowV2.sol";
+import {RewardEscrowV2} from "../lib/token/contracts/RewardEscrowV2.sol";
 import {IStakingRewardsV2} from "../lib/token/contracts/interfaces/IStakingRewardsV2.sol";
 import {Initializable} from "../lib/openzeppelin-contracts/contracts/proxy/utils/Initializable.sol";
 import {Owned} from "./util/Owned.sol";
@@ -28,7 +28,7 @@ contract VestingBase3 is Owned, Initializable {
     IStakingRewardsV2 private immutable STAKING_REWARDS;
 
     /// @notice Kwenta's RewardEscrow contract
-    IRewardEscrowV2 private immutable REWARD_ESCROW;
+    RewardEscrowV2 private immutable REWARD_ESCROW;
 
     /*//////////////////////////////////////////////////////////////
                             PACKAGE DETAILS
@@ -131,7 +131,7 @@ contract VestingBase3 is Owned, Initializable {
         _disableInitializers();
         // external contract init
         STAKING_REWARDS = IStakingRewardsV2(_stakingRewards);
-        REWARD_ESCROW = IRewardEscrowV2(_rewardEscrow);
+        REWARD_ESCROW = RewardEscrowV2(_rewardEscrow);
         KWENTA = ERC20(_kwenta);
     }
 
@@ -293,6 +293,16 @@ contract VestingBase3 is Owned, Initializable {
         address _address
     ) external onlyBeneficiary {
         REWARD_ESCROW.bulkTransferFrom(address(this), _address, _entryIDs);
+    }
+
+    /// @notice approve an operator to transfer newly minted rewards
+    /// @param _operator: address of operator
+    /// @param _approved: bool indicating approval
+    function setApprovalForAll(
+        address _operator,
+        bool _approved
+    ) external onlyBeneficiary {
+        REWARD_ESCROW.setApprovalForAll(_operator, _approved);
     }
 
     /// @notice harvest rewards and stake them on behalf of beneficiary

@@ -3,21 +3,14 @@ pragma solidity ^0.8.19;
 
 import {BeaconProxy} from "../../lib/openzeppelin-contracts/contracts/proxy/beacon/BeaconProxy.sol";
 import {IStakingRewardsV2} from "../../lib/token/contracts/interfaces/IStakingRewardsV2.sol";
-import {DefaultStakingV2Setup} from "lib/token/test/foundry/utils/setup/DefaultStakingV2Setup.t.sol";
 import {Test} from "../../lib/forge-std/src/Test.sol";
 import {VestingBase3} from "../../src/VestingBase3.sol";
 import {VestingFactoryBeacon} from "../../src/VestingFactoryBeacon.sol";
 import {Initializable} from "../../lib/openzeppelin-contracts/contracts/proxy/utils/Initializable.sol";
+import {UnitTestUtils} from "test/utils/UnitTestUtils.sol";
 import {console} from "../../lib/forge-std/src/console.sol";
 
-contract VestingBase3Test is DefaultStakingV2Setup {
-    uint256 constant TEST_AMOUNT = 10_000 ether;
-
-    VestingFactoryBeacon public factory;
-    VestingBase3 public vestingBase3Implementation;
-    VestingBase3 public vestingBase3;
-    address public adminDAO;
-
+contract VestingBase3Test is UnitTestUtils {
     /*//////////////////////////////////////////////////////////////
                             SETUP
     //////////////////////////////////////////////////////////////*/
@@ -415,6 +408,61 @@ contract VestingBase3Test is DefaultStakingV2Setup {
         assertTrue(vestingBase3.packageIsVoid());
     }
 
+    // set approval for all
+
+    function testSetApprovalForAllOnlyBeneficiary() public {
+        vm.expectRevert(VestingBase3.NotBeneficiary.selector);
+        vestingBase3.setApprovalForAll(user2, true);
+    }
+
+    function testSetApprovalForAll() public {
+        addNewRewardsToStakingRewardsV2(10 ether);
+        goForward(26 weeks);
+
+        vm.prank(user1);
+        vestingBase3.setApprovalForAll(user2, true);
+
+        uint256 entryId = rewardEscrowV2.nextEntryId();
+
+        vm.prank(user1);
+        vestingBase3.harvestRewards();
+
+        assertEq(rewardEscrowV2.balanceOf(user2), 0);
+
+        vm.prank(user2);
+        rewardEscrowV2.transferFrom(
+            address(vestingBase3),
+            user2,
+            entryId
+        );
+
+        assertEq(rewardEscrowV2.balanceOf(user2), 1);
+    }
+
+    function testSetApprovalForAllOff() public {
+        addNewRewardsToStakingRewardsV2(10 ether);
+        goForward(26 weeks);
+
+        vm.prank(user1);
+        vestingBase3.setApprovalForAll(user2, true);
+
+        vm.prank(user1);
+        vestingBase3.setApprovalForAll(user2, false);
+
+        uint256 entryId = rewardEscrowV2.nextEntryId();
+
+        vm.prank(user1);
+        vestingBase3.harvestRewards();
+
+        vm.expectRevert("ERC721: caller is not token owner or approved");
+        vm.prank(user2);
+        rewardEscrowV2.transferFrom(
+            address(vestingBase3),
+            user2,
+            entryId
+        );
+    }
+
     // vest
 
     /// @notice vest after 2 weeks
@@ -727,7 +775,9 @@ contract VestingBase3Test is DefaultStakingV2Setup {
         vestingBase3.compoundRewards();
         goForward(2 weeks);
 
-        uint256 stakedEscrow = stakingRewardsV2.escrowedBalanceOf(address(vestingBase3));
+        uint256 stakedEscrow = stakingRewardsV2.escrowedBalanceOf(
+            address(vestingBase3)
+        );
         assertGt(stakedEscrow, 0);
         vm.prank(user1);
         vestingBase3.unstakeEscrow(stakedEscrow);
@@ -743,7 +793,9 @@ contract VestingBase3Test is DefaultStakingV2Setup {
         vestingBase3.compoundRewards();
         goForward(2 weeks);
 
-        uint256 stakedEscrow = stakingRewardsV2.escrowedBalanceOf(address(vestingBase3));
+        uint256 stakedEscrow = stakingRewardsV2.escrowedBalanceOf(
+            address(vestingBase3)
+        );
         vm.expectRevert(VestingBase3.NotBeneficiary.selector);
         vestingBase3.unstakeEscrow(stakedEscrow);
     }
@@ -921,112 +973,5 @@ contract VestingBase3Test is DefaultStakingV2Setup {
         // admin dao can
         vm.prank(adminDAO);
         vestingBase3.approveOperator(user2, true);
-    }
-
-    /*//////////////////////////////////////////////////////////////
-                            UTILS
-    //////////////////////////////////////////////////////////////*/
-
-    function mintKwentaTo(address dest, uint256 amount) public {
-        vm.prank(treasury);
-        kwenta.transfer(dest, amount);
-    }
-
-    function predictAddressForProxy(
-        uint256 salt,
-        address beneficiary,
-        uint256 startDate,
-        uint256 vestingAmount,
-        uint256 duration
-    ) public view returns (address) {
-        // bytecode of proxy to be deployed
-        bytes memory baseBytes = abi.encodePacked(
-            type(BeaconProxy).creationCode,
-            abi.encode(
-                address(this),
-                abi.encodeWithSelector(
-                    VestingBase3(address(0)).initialize.selector,
-                    adminDAO,
-                    beneficiary,
-                    startDate,
-                    vestingAmount,
-                    duration
-                )
-            )
-        );
-
-        // get a hash concatenating args passed to encodePacked
-        bytes32 hash = keccak256(
-            abi.encodePacked(
-                bytes1(0xff), // 0
-                address(this), // address of factory contract
-                salt + 1, // salt
-                keccak256(baseBytes) // bytecode of contract to be deployed
-            )
-        );
-
-        // Cast last 20 bytes of hash to address
-        return address(uint160(uint256(hash)));
-    }
-
-    function increaseKwentaAllowanceFor(
-        address owner,
-        address dest,
-        uint256 amount
-    ) public {
-        vm.prank(owner);
-        kwenta.approve(dest, amount);
-    }
-
-    function deployVestingProxy(
-        uint256 vestingAmount,
-        uint256 duration,
-        address beneficiary,
-        uint256 startDate
-    ) internal {
-        // mint kwenta to adminDAO
-        mintKwentaTo(adminDAO, vestingAmount);
-
-        // deploy proxy implementation
-        vestingBase3Implementation = new VestingBase3({
-            _stakingRewards: address(stakingRewardsV2),
-            _rewardEscrow: address(rewardEscrowV2),
-            _kwenta: address(kwenta)
-        });
-
-        // deploy factory
-        vm.prank(adminDAO);
-        factory = new VestingFactoryBeacon({
-            _kwenta: address(kwenta),
-            _adminDAO: adminDAO,
-            _stakingRewards: address(stakingRewardsV2),
-            _rewardEscrow: address(rewardEscrowV2),
-            _implementation: address(vestingBase3Implementation)
-        });
-
-        // approve factory to spend kwenta
-        increaseKwentaAllowanceFor(adminDAO, address(factory), vestingAmount);
-
-        // generate proxy data (beneficiary, startDate, vesting amount)
-        address[] memory a = new address[](1);
-        a[0] = beneficiary;
-        uint256[] memory b = new uint256[](1);
-        b[0] = startDate;
-        uint256[] memory c = new uint256[](1);
-        c[0] = vestingAmount;
-        uint256[] memory d = new uint256[](1);
-        d[0] = duration;
-
-        // deploy proxy
-        vm.prank(adminDAO);
-        factory.createVestingPackage({
-            _beneficiary: a,
-            _startDate: b,
-            _vestingAmount: c,
-            _duration: d
-        });
-
-        // set proxy internally
-        vestingBase3 = VestingBase3(factory.getVestingProxyAddresses(user1)[0]);
     }
 }
