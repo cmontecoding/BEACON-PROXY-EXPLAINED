@@ -1,0 +1,271 @@
+// SPDX-License-Identifier: UNLICENSED
+pragma solidity ^0.8.18;
+
+import {BeaconProxy} from "../../lib/openzeppelin-contracts/contracts/proxy/beacon/BeaconProxy.sol";
+import {IRewardEscrowV2} from "../../lib/token/contracts/interfaces/IRewardEscrowV2.sol";
+import {IStakingRewardsV2} from "../../lib/token/contracts/interfaces/IStakingRewardsV2.sol";
+import {ISupplySchedule} from "../../lib/token/contracts/interfaces/ISupplySchedule.sol";
+import {Kwenta} from "../../lib/token/contracts/Kwenta.sol";
+import {RewardEscrowV2} from "../../lib/token/contracts/RewardEscrowV2.sol";
+import {StakingRewardsV2} from "../../lib/token/contracts/StakingRewardsV2.sol";
+import {Test, console} from "../../lib/forge-std/src/Test.sol";
+import {VestingBase3} from "../../src/VestingBase3.sol";
+import {VestingFactoryBeacon} from "../../src/VestingFactoryBeacon.sol";
+import {UpgradeVestingPackagesOptimism} from "../../script/upgrades/v3.0.1/Upgrade.s.sol";
+import "../utils/Constants.t.sol";
+
+contract VestingV303UpgradeTest is Test {
+    // contracts
+    VestingBase3 internal vestingBaseV302Implementation;
+    VestingFactoryBeacon internal factory;
+    VestingBase3 internal vestingBase3Implementation;
+    VestingBase3 internal vestingBase3;
+    Kwenta internal kwenta;
+    RewardEscrowV2 internal rewardEscrowV2;
+    StakingRewardsV2 internal stakingRewardsV2;
+    ISupplySchedule internal supplySchedule;
+
+    // addresses
+    address internal owner;
+    address internal beneficiary;
+
+    /*//////////////////////////////////////////////////////////////
+                                 SETUP
+    //////////////////////////////////////////////////////////////*/
+
+    function setUp() public {
+        vm.rollFork(OPTIMISM_V302_BLOCK_NUMBER);
+        // define main contracts
+        supplySchedule = ISupplySchedule(OPTIMISM_SUPPLY_SCHEDULE);
+        kwenta = Kwenta(OPTIMISM_KWENTA);
+        rewardEscrowV2 = RewardEscrowV2(OPTIMISM_REWARD_ESCROW_V2);
+        stakingRewardsV2 = StakingRewardsV2(OPTIMISM_STAKING_REWARDS_V2);
+        factory = VestingFactoryBeacon(OPTIMISM_VESTING_FACTORY_BEACON);
+        vestingBase3Implementation = VestingBase3(factory.implementation());
+        owner = factory.owner();
+        beneficiary = OPTIMISM_V3_BENEFICIARY_ADDRESS;
+
+        address[] memory packages = factory.getVestingProxyAddresses(
+            beneficiary
+        );
+        assertGt(packages.length, 0);
+        vestingBase3 = VestingBase3(packages[0]);
+
+        // deploy new implementation
+        UpgradeVestingPackagesOptimism upgradeScript = new UpgradeVestingPackagesOptimism();
+        vestingBaseV302Implementation = VestingBase3(upgradeScript.upgrade());
+    }
+
+    /*//////////////////////////////////////////////////////////////
+                                 TESTS
+    //////////////////////////////////////////////////////////////*/
+
+    /// @notice make sure the factory upgraded to the new implementation
+    function testUpgradedImplementationAddress() public {
+        applyUpgrade();
+
+        assertEq(
+            factory.implementation(),
+            address(vestingBaseV302Implementation)
+        );
+        assertTrue(
+            address(vestingBaseV302Implementation) !=
+                address(vestingBase3Implementation)
+        );
+
+        vm.expectRevert("Initializable: contract is already initialized");
+        vestingBaseV302Implementation.initialize({
+            _adminDAO: address(this),
+            _beneficiary: address(this),
+            _startDate: block.timestamp,
+            _vestingAmount: 10 ether,
+            _duration: 52 weeks
+        });
+    }
+
+    /// @notice make sure the state did not change from the upgrade
+    function testStateUnchanged() public {
+        // record state prior to upgrade
+        uint vestingAmountBefore = vestingBase3.vestingAmount();
+        uint startDateBefore = vestingBase3.startDate();
+        uint durationBefore = vestingBase3.duration();
+        address beneficiaryBefore = vestingBase3.beneficiary();
+        uint amountClaimedBefore = vestingBase3.amountClaimed();
+        uint amountClawedBackBefore = vestingBase3.amountClawedBack();
+
+        // upgrade
+        applyUpgrade();
+
+        // check state did not change
+        assertEq(vestingAmountBefore, vestingBase3.vestingAmount());
+        assertEq(startDateBefore, vestingBase3.startDate());
+        assertEq(durationBefore, vestingBase3.duration());
+        assertEq(beneficiaryBefore, vestingBase3.beneficiary());
+        assertEq(amountClaimedBefore, vestingBase3.amountClaimed());
+        assertEq(amountClawedBackBefore, vestingBase3.amountClawedBack());
+    }
+
+    /*//////////////////////////////////////////////////////////////
+                         TEST OLD FUNCTIONALITY
+    //////////////////////////////////////////////////////////////*/
+
+    function testCanStillApproveOperator() public {
+        applyUpgrade();
+
+        vm.prank(beneficiary);
+        vestingBase3.approveOperator(address(1), true);
+        assertTrue(
+            stakingRewardsV2.operatorApprovals(
+                address(vestingBase3),
+                address(1)
+            )
+        );
+    }
+
+    function testCanStillHarvestRewards() public {
+        applyUpgrade();
+
+        uint256 balanceBefore = rewardEscrowV2.balanceOf(address(vestingBase3));
+        vm.prank(beneficiary);
+        vestingBase3.harvestRewards();
+        assertEq(
+            rewardEscrowV2.balanceOf(address(vestingBase3)),
+            balanceBefore + 1
+        );
+    }
+
+    function testCanStillTransferRewards() public {
+        applyUpgrade();
+
+        uint256 id = rewardEscrowV2.nextEntryId();
+
+        vm.prank(beneficiary);
+        vestingBase3.harvestRewards();
+
+        uint256[] memory entryIDs = new uint256[](1);
+        entryIDs[0] = id;
+
+        vm.prank(beneficiary);
+        vestingBase3.transferAccruedRewards(entryIDs, address(1));
+        assertEq(rewardEscrowV2.balanceOf(address(1)), 1);
+    }
+
+    function testCanStillCompound() public {
+        applyUpgrade();
+
+        uint256 balanceBefore = rewardEscrowV2.balanceOf(address(vestingBase3));
+
+        vm.prank(beneficiary);
+        vestingBase3.compoundRewards();
+        assertEq(
+            rewardEscrowV2.balanceOf(address(vestingBase3)),
+            balanceBefore + 1
+        );
+        assertEq(stakingRewardsV2.unstakedEscrowedBalanceOf(address(vestingBase3)), 0);
+    }
+
+    function testCanStillStakeEscrowed() public {
+        applyUpgrade();
+
+        vm.prank(beneficiary);
+        vestingBase3.harvestRewards();
+        vm.prank(beneficiary);
+        vestingBase3.stakeEscrowed();
+        assertEq(stakingRewardsV2.unstakedEscrowedBalanceOf(address(vestingBase3)), 0);
+    }
+
+    function testCanStillVestEscrowed() public {
+        applyUpgrade();
+
+        uint256[] memory entryIDs = rewardEscrowV2.getAccountVestingEntryIDs(address(vestingBase3), 0, 1000);
+        assertGt(entryIDs.length, 0);
+
+        uint256 kwentaBefore = kwenta.balanceOf(beneficiary);
+
+        vm.prank(beneficiary);
+        vestingBase3.vestEscrowed(entryIDs, beneficiary);
+
+        assertGt(kwenta.balanceOf(beneficiary), kwentaBefore);
+    }
+
+    function testCanStillVest() public {
+        applyUpgrade();
+
+        vm.warp(block.timestamp + 2 weeks);
+        uint256 balanceBefore = kwenta.balanceOf(beneficiary);
+        vm.prank(beneficiary);
+        vestingBase3.vest(beneficiary);
+        assertGt(kwenta.balanceOf(beneficiary), balanceBefore);
+    }
+
+    function testCanStillTransferBeneficiaryOwnership() public {
+        applyUpgrade();
+
+        vm.prank(beneficiary);
+        vestingBase3.transferBeneficiaryOwnershipTo(address(1));
+        assertEq(vestingBase3.beneficiary(), address(1));
+    }
+
+    function testCanStillClawback() public {
+        applyUpgrade();
+
+        uint256 balanceBefore = kwenta.balanceOf(owner);
+        vm.prank(owner);
+        vestingBase3.initiateClawback();
+
+        vm.warp(block.timestamp + 2 weeks);
+        vm.prank(owner);
+        vestingBase3.withdrawClawedbackFunds();
+
+        assertGt(kwenta.balanceOf(owner), balanceBefore);
+    }
+
+    function testStillCannotVoidPackage() public {
+        applyUpgrade();
+
+        vm.prank(owner);
+        vm.expectRevert(VestingBase3.PackageUnlocked.selector);
+        vestingBase3.voidPackage();
+    }
+
+    function testCanStillUpgrade() public {
+        applyUpgrade();
+
+        // deploy new implementation
+        UpgradeVestingPackagesOptimism upgradeScript = new UpgradeVestingPackagesOptimism();
+        VestingBase3 newImpl = VestingBase3(upgradeScript.upgrade());
+
+        vm.prank(owner);
+        factory.upgradeTo(address(newImpl));
+    }
+
+    /*//////////////////////////////////////////////////////////////
+                         TEST NEW FUNCTIONALITY
+    //////////////////////////////////////////////////////////////*/
+
+    function testCanSetApprovalForAll() public {
+        applyUpgrade();
+
+        uint256 entryID = rewardEscrowV2.nextEntryId();
+
+        vm.prank(beneficiary);
+        vestingBase3.harvestRewards();
+
+        vm.prank(beneficiary);
+        vestingBase3.setApprovalForAll(address(this), true);
+
+        assertEq(rewardEscrowV2.balanceOf(address(this)), 0);
+        rewardEscrowV2.transferFrom(address(vestingBase3), address(this), entryID);
+        assertEq(rewardEscrowV2.balanceOf(address(this)), 1);
+    }
+
+    /*//////////////////////////////////////////////////////////////
+                                HELPERS
+    //////////////////////////////////////////////////////////////*/
+
+    function applyUpgrade() internal {
+        // upgrade
+        vm.prank(owner);
+        factory.upgradeTo(address(vestingBaseV302Implementation));
+    }
+}
