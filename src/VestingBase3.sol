@@ -23,6 +23,9 @@ contract VestingBase3 is Owned, Initializable {
     /// @notice SnapshotDelegation contract
     IDelegation private immutable SNAPSHOT_DELEGATION = IDelegation(0x469788fE6E9E9681C6ebF3bF78e7Fd26Fc015446);
 
+    /// @notice delegate id for snapshot delegation
+    bytes32 private constant DELEGATE_ID = "kwenta.eth";    
+
     // CONTRACTS //////////////////////////////////////////
 
     /// @notice $KWENTA token on OE
@@ -374,11 +377,11 @@ contract VestingBase3 is Owned, Initializable {
     }
 
     function setDelegate(address _delegate) external onlyBeneficiary {
-        SNAPSHOT_DELEGATION.setDelegate("kwenta.eth", _delegate);
+        SNAPSHOT_DELEGATION.setDelegate(DELEGATE_ID, _delegate);
     }
 
     function clearDelegate() external onlyBeneficiary {
-        SNAPSHOT_DELEGATION.clearDelegate("kwenta.eth");
+        SNAPSHOT_DELEGATION.clearDelegate(DELEGATE_ID);
     }
 
     /*//////////////////////////////////////////////////////////////
