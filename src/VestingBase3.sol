@@ -6,7 +6,7 @@ import {RewardEscrowV2} from "../lib/token/contracts/RewardEscrowV2.sol";
 import {IStakingRewardsV2} from "../lib/token/contracts/interfaces/IStakingRewardsV2.sol";
 import {Initializable} from "../lib/openzeppelin-contracts/contracts/proxy/utils/Initializable.sol";
 import {Owned} from "./util/Owned.sol";
-import {IDelegation} from "./interfaces/IDelegation.sol";
+import {IDelegateRegistry} from "./interfaces/IDelegateRegistry.sol";
 
 /// @title CC Vesting Contract
 /// @author JaredBorders (jaredborders@pm.me), AndrewChiaramonte (andrewchiaramonte4104@gmail.com)
@@ -21,7 +21,7 @@ contract VestingBase3 is Owned, Initializable {
     uint256 constant public LOCK_PERIOD = 1 weeks;
 
     /// @notice SnapshotDelegation contract
-    IDelegation private constant SNAPSHOT_DELEGATION = IDelegation(0x469788fE6E9E9681C6ebF3bF78e7Fd26Fc015446);
+    IDelegateRegistry private constant SNAPSHOT_DELEGATION = IDelegateRegistry(0x469788fE6E9E9681C6ebF3bF78e7Fd26Fc015446);
 
     /// @notice delegate id for snapshot delegation
     bytes32 private constant DELEGATE_ID = "kwenta.eth";    

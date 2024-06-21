@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.19;
 
-interface IDelegation {
+interface IDelegateRegistry {
     /// @dev Sets a delegate for the msg.sender and a specific id.
     /// @dev The combination of msg.sender and the id can be seen as a unique key.
     /// @param _id Id for which the delegate should be set
