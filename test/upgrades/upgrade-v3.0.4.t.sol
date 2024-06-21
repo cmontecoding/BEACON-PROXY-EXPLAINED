@@ -265,6 +265,9 @@ contract VestingV304UpgradeTest is Test {
     function testCanSetDelegate() public {
         applyUpgrade();
 
+        /// @dev sanity check that the mapping is empty beforehand
+        assertEq(delegateRegistry.delegation(address(vestingBase3), "kwenta.eth"), address(0));
+
         vm.prank(beneficiary);
         vestingBase3.setDelegate(address(1));
         /// @dev the address of the proxy is stored as msg.sender instead of the beneficiary
@@ -273,6 +276,9 @@ contract VestingV304UpgradeTest is Test {
 
     function testCanClearDelegate() public {
         applyUpgrade();
+
+        /// @dev sanity check that the mapping is empty beforehand
+        assertEq(delegateRegistry.delegation(address(vestingBase3), "kwenta.eth"), address(0));
 
         /// @dev set delegate
         vm.prank(beneficiary);
