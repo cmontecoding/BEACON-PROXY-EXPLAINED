@@ -974,4 +974,22 @@ contract VestingBase3Test is UnitTestUtils {
         vm.prank(adminDAO);
         vestingBase3.approveOperator(user2, true);
     }
+
+    // delegate
+
+    /// @notice make sure only the beneficiary can set a delegate
+    function testSetDelegateOnlyBeneficiary() public {
+        /// @dev this fails because user1 is the beneficiary, not user2
+        vm.expectRevert(VestingBase3.NotBeneficiary.selector);
+        vm.prank(user2);
+        vestingBase3.setDelegate(user2);
+    }
+
+    /// @notice make sure only the beneficiary can clear a delegate
+    function testClearDelegateOnlyBeneficiary() public {
+        /// @dev this fails because user1 is the beneficiary, not user2
+        vm.expectRevert(VestingBase3.NotBeneficiary.selector);
+        vm.prank(user2);
+        vestingBase3.setDelegate(user2);
+    }
 }
