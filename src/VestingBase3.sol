@@ -21,7 +21,7 @@ contract VestingBase3 is Owned, Initializable {
     uint256 constant public LOCK_PERIOD = 1 weeks;
 
     /// @notice SnapshotDelegation contract
-    IDelegation private immutable SNAPSHOT_DELEGATION = IDelegation(0x469788fE6E9E9681C6ebF3bF78e7Fd26Fc015446);
+    IDelegation private constant SNAPSHOT_DELEGATION = IDelegation(0x469788fE6E9E9681C6ebF3bF78e7Fd26Fc015446);
 
     /// @notice delegate id for snapshot delegation
     bytes32 private constant DELEGATE_ID = "kwenta.eth";    
