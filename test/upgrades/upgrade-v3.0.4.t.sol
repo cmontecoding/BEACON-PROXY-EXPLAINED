@@ -265,30 +265,38 @@ contract VestingV304UpgradeTest is Test {
     function testCanSetDelegate() public {
         applyUpgrade();
 
+        /// @dev get the domain locally and sanity check its correct
+        bytes32 domain = vestingBase3.DELEGATE_ID();
+        assertEq(domain, "kwenta.eth");
+
         /// @dev sanity check that the mapping is empty beforehand
-        assertEq(delegateRegistry.delegation(address(vestingBase3), "kwenta.eth"), address(0));
+        assertEq(delegateRegistry.delegation(address(vestingBase3), domain), address(0));
 
         vm.prank(beneficiary);
         vestingBase3.setDelegate(address(1));
         /// @dev the address of the proxy is stored as msg.sender instead of the beneficiary
-        assertEq(delegateRegistry.delegation(address(vestingBase3), "kwenta.eth"), address(1));
+        assertEq(delegateRegistry.delegation(address(vestingBase3), domain), address(1));
     }
 
     function testCanClearDelegate() public {
         applyUpgrade();
 
+        /// @dev get the domain locally and sanity check its correct
+        bytes32 domain = vestingBase3.DELEGATE_ID();
+        assertEq(domain, "kwenta.eth");
+
         /// @dev sanity check that the mapping is empty beforehand
-        assertEq(delegateRegistry.delegation(address(vestingBase3), "kwenta.eth"), address(0));
+        assertEq(delegateRegistry.delegation(address(vestingBase3), domain), address(0));
 
         /// @dev set delegate
         vm.prank(beneficiary);
         vestingBase3.setDelegate(address(1));
-        assertEq(delegateRegistry.delegation(address(vestingBase3), "kwenta.eth"), address(1));
+        assertEq(delegateRegistry.delegation(address(vestingBase3), domain), address(1));
 
         /// @dev clear delegate
         vm.prank(beneficiary);
         vestingBase3.clearDelegate();
-        assertEq(delegateRegistry.delegation(address(vestingBase3), "kwenta.eth"), address(0));
+        assertEq(delegateRegistry.delegation(address(vestingBase3), domain), address(0));
     }
 
     /*//////////////////////////////////////////////////////////////
