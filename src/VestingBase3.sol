@@ -24,7 +24,7 @@ contract VestingBase3 is Owned, Initializable {
     IDelegateRegistry private constant SNAPSHOT_DELEGATION = IDelegateRegistry(0x469788fE6E9E9681C6ebF3bF78e7Fd26Fc015446);
 
     /// @notice delegate id for snapshot delegation
-    bytes32 private constant DELEGATE_ID = "kwenta.eth";    
+    bytes32 public constant DELEGATE_ID = "kwenta.eth";    
 
     // CONTRACTS //////////////////////////////////////////
 
