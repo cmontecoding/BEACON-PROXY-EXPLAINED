@@ -992,4 +992,9 @@ contract VestingBase3Test is UnitTestUtils {
         vm.prank(user2);
         vestingBase3.setDelegate(user2);
     }
+
+    /// @notice make sure the DELEGATE_ID constant is retrievable and the correct value
+    function testCanGetDelegateId() public {
+        assertEq(vestingBase3.DELEGATE_ID(), "kwenta.eth");
+    }
 }
