@@ -1,12 +1,17 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.19;
 
-import {BeaconProxy} from "../lib/openzeppelin-contracts/contracts/proxy/beacon/BeaconProxy.sol";
+import {BeaconProxy} from
+    "../lib/openzeppelin-contracts/contracts/proxy/beacon/BeaconProxy.sol";
 import {ERC20} from "../lib/solmate/src/tokens/ERC20.sol";
-import {IBeacon} from "../lib/openzeppelin-contracts/contracts/proxy/beacon/IBeacon.sol";
-import {IRewardEscrowV2} from "../lib/token/contracts/interfaces/IRewardEscrowV2.sol";
-import {IStakingRewardsV2} from "../lib/token/contracts/interfaces/IStakingRewardsV2.sol";
-import {UpgradeableBeacon} from "../lib/openzeppelin-contracts/contracts/proxy/beacon/UpgradeableBeacon.sol";
+import {IBeacon} from
+    "../lib/openzeppelin-contracts/contracts/proxy/beacon/IBeacon.sol";
+import {IRewardEscrowV2} from
+    "../lib/token/contracts/interfaces/IRewardEscrowV2.sol";
+import {IStakingRewardsV2} from
+    "../lib/token/contracts/interfaces/IStakingRewardsV2.sol";
+import {UpgradeableBeacon} from
+    "../lib/openzeppelin-contracts/contracts/proxy/beacon/UpgradeableBeacon.sol";
 import {VestingBase3} from "./VestingBase3.sol";
 
 /// @title CC Vesting Contract Factory
@@ -46,8 +51,7 @@ contract VestingFactoryBeacon is UpgradeableBeacon {
     /// @param vestingBaseAddress: address of VestingBase contract
     /// @param beneficiary: CC address
     event PackageCreated(
-        address indexed vestingBaseAddress,
-        address indexed beneficiary
+        address indexed vestingBaseAddress, address indexed beneficiary
     );
 
     /*//////////////////////////////////////////////////////////////
@@ -94,9 +98,11 @@ contract VestingFactoryBeacon is UpgradeableBeacon {
     //////////////////////////////////////////////////////////////*/
 
     /// @return cc's vesting contract addresses
-    function getVestingProxyAddresses(
-        address _address
-    ) external view returns (address[] memory) {
+    function getVestingProxyAddresses(address _address)
+        external
+        view
+        returns (address[] memory)
+    {
         return ccVestingAddresses[_address];
     }
 
@@ -124,9 +130,8 @@ contract VestingFactoryBeacon is UpgradeableBeacon {
 
         // if not all params are the same length, throw
         if (
-            length != _startDate.length ||
-            length != _vestingAmount.length ||
-            length != _duration.length
+            length != _startDate.length || length != _vestingAmount.length
+                || length != _duration.length
         ) {
             revert InvalidPackageParams();
         }

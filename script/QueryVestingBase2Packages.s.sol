@@ -34,10 +34,7 @@ contract QueryVestingBase2Packages is Script {
             );
 
             VestingBase2 package = VestingBase2(packages[i]);
-            console.log(
-                "package address:                   ",
-                address(package)
-            );
+            console.log("package address:                   ", address(package));
 
             address beneficiary = package.beneficiary();
             uint256 vestingAmount = package.vestingAmount();
@@ -55,18 +52,15 @@ contract QueryVestingBase2Packages is Script {
             );
             console.log("full vesting amount (18 decimals): ", vestingAmount);
             console.log(
-                "full vesting amount (no decimals): ",
-                vestingAmount / 1 ether
+                "full vesting amount (no decimals): ", vestingAmount / 1 ether
             );
             console.log("cliffs passed:                     ", cliffsPassed);
             console.log("vested             (18 decimals):  ", vestableAmount);
             console.log(
-                "vested             (no decimals):  ",
-                vestableAmount / 1 ether
+                "vested             (no decimals):  ", vestableAmount / 1 ether
             );
             console.log(
-                "can be clawed back (18 decimals):  ",
-                amountClawbackable
+                "can be clawed back (18 decimals):  ", amountClawbackable
             );
             console.log(
                 "can be clawed back (no decimals):  ",
@@ -83,8 +77,7 @@ contract QueryVestingBase2Packages is Script {
             console.log("beneficiary:                       ", beneficiary);
             console.log("startDate:                         ", newStartDate);
             console.log(
-                "vestingAmount:                     ",
-                amountClawbackable
+                "vestingAmount:                     ", amountClawbackable
             );
             console.log("duration:                          ", newDuration);
         }

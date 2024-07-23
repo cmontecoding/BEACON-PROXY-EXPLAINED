@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.19;
 
-import {BeaconProxy} from "../../lib/openzeppelin-contracts/contracts/proxy/beacon/BeaconProxy.sol";
-import {IStakingRewardsV2} from "../../lib/token/contracts/interfaces/IStakingRewardsV2.sol";
+import {BeaconProxy} from
+    "../../lib/openzeppelin-contracts/contracts/proxy/beacon/BeaconProxy.sol";
+import {IStakingRewardsV2} from
+    "../../lib/token/contracts/interfaces/IStakingRewardsV2.sol";
 import {Test} from "../../lib/forge-std/src/Test.sol";
 import {VestingBase3} from "../../src/VestingBase3.sol";
 import {VestingFactoryBeacon} from "../../src/VestingFactoryBeacon.sol";
-import {Initializable} from "../../lib/openzeppelin-contracts/contracts/proxy/utils/Initializable.sol";
+import {Initializable} from
+    "../../lib/openzeppelin-contracts/contracts/proxy/utils/Initializable.sol";
 import {UnitTestUtils} from "test/utils/UnitTestUtils.sol";
 import {console} from "../../lib/forge-std/src/console.sol";
 
@@ -52,11 +55,7 @@ contract VestingBase3Test is UnitTestUtils {
         kwenta.transfer(address(vestingBase3Implementation), 1);
         vm.expectRevert("Initializable: contract is already initialized");
         vestingBase3Implementation.initialize(
-            user2,
-            user2,
-            block.timestamp,
-            1,
-            0
+            user2, user2, block.timestamp, 1, 0
         );
         vm.stopPrank();
 
@@ -70,12 +69,12 @@ contract VestingBase3Test is UnitTestUtils {
     function testGetPackageStatusAfter1Day() public {
         goForward(1 days);
         (
-            uint released,
-            uint claimed,
-            uint available,
-            uint unreleased,
-            uint clawed,
-            uint remainingTime
+            uint256 released,
+            uint256 claimed,
+            uint256 available,
+            uint256 unreleased,
+            uint256 clawed,
+            uint256 remainingTime
         ) = vestingBase3.getPackageStatus();
         assertEq(released, (TEST_AMOUNT * 1 days) / 52 weeks);
         assertEq(claimed, 0);
@@ -92,23 +91,17 @@ contract VestingBase3Test is UnitTestUtils {
         vestingBase3.vest(user1);
         goForward(3 weeks);
         (
-            uint released,
-            uint claimed,
-            uint available,
-            uint unreleased,
-            uint clawed,
-            uint remainingTime
+            uint256 released,
+            uint256 claimed,
+            uint256 available,
+            uint256 unreleased,
+            uint256 clawed,
+            uint256 remainingTime
         ) = vestingBase3.getPackageStatus();
         assertEq(released, (TEST_AMOUNT * 5 weeks) / 52 weeks);
         assertEq(claimed, (TEST_AMOUNT * 2 weeks) / 52 weeks);
-        assertEq(
-            available,
-            TEST_AMOUNT - ((TEST_AMOUNT * 49 weeks) / 52 weeks)
-        );
-        assertEq(
-            unreleased,
-            TEST_AMOUNT - ((TEST_AMOUNT * 5 weeks) / 52 weeks)
-        );
+        assertEq(available, TEST_AMOUNT - ((TEST_AMOUNT * 49 weeks) / 52 weeks));
+        assertEq(unreleased, TEST_AMOUNT - ((TEST_AMOUNT * 5 weeks) / 52 weeks));
         assertEq(clawed, 0);
         assertEq(remainingTime, 52 weeks - 5 weeks);
     }
@@ -122,19 +115,16 @@ contract VestingBase3Test is UnitTestUtils {
         vm.prank(adminDAO);
         vestingBase3.initiateClawback();
         (
-            uint released,
-            uint claimed,
-            uint available,
-            uint unreleased,
-            uint clawed,
-            uint remainingTime
+            uint256 released,
+            uint256 claimed,
+            uint256 available,
+            uint256 unreleased,
+            uint256 clawed,
+            uint256 remainingTime
         ) = vestingBase3.getPackageStatus();
         assertEq(released, (TEST_AMOUNT * 5 weeks) / 52 weeks);
         assertEq(claimed, (TEST_AMOUNT * 2 weeks) / 52 weeks);
-        assertEq(
-            available,
-            TEST_AMOUNT - ((TEST_AMOUNT * 49 weeks) / 52 weeks)
-        );
+        assertEq(available, TEST_AMOUNT - ((TEST_AMOUNT * 49 weeks) / 52 weeks));
         assertEq(unreleased, 0);
         assertEq(clawed, vestingBase3.amountClawedBack());
         assertEq(remainingTime, 0);
@@ -144,12 +134,12 @@ contract VestingBase3Test is UnitTestUtils {
     function testGetPackageStatusAfterPackageEnded() public {
         goForward(52 weeks);
         (
-            uint released,
-            uint claimed,
-            uint available,
-            uint unreleased,
-            uint clawed,
-            uint remainingTime
+            uint256 released,
+            uint256 claimed,
+            uint256 available,
+            uint256 unreleased,
+            uint256 clawed,
+            uint256 remainingTime
         ) = vestingBase3.getPackageStatus();
         assertEq(released, TEST_AMOUNT);
         assertEq(claimed, 0);
@@ -164,7 +154,7 @@ contract VestingBase3Test is UnitTestUtils {
     /// @notice time remaining after 1 day passed
     function testGetRemainingTime1DayPassed() public {
         goForward(1 days);
-        uint result = vestingBase3.getRemainingTime();
+        uint256 result = vestingBase3.getRemainingTime();
         assertEq(result, 52 weeks - 1 days);
     }
 
@@ -174,7 +164,7 @@ contract VestingBase3Test is UnitTestUtils {
         goForward(2 weeks);
         vm.prank(adminDAO);
         vestingBase3.initiateClawback();
-        uint result = vestingBase3.getRemainingTime();
+        uint256 result = vestingBase3.getRemainingTime();
         assertEq(result, 0);
     }
 
@@ -182,7 +172,7 @@ contract VestingBase3Test is UnitTestUtils {
     /// @dev should be 0
     function testGetRemainingTime52WeeksPassed() public {
         goForward(52 weeks);
-        uint result = vestingBase3.getRemainingTime();
+        uint256 result = vestingBase3.getRemainingTime();
         assertEq(result, 0);
     }
 
@@ -190,7 +180,7 @@ contract VestingBase3Test is UnitTestUtils {
     /// @dev should be 0
     function testGetRemainingTimePackageEnded() public {
         goForward(53 weeks);
-        uint result = vestingBase3.getRemainingTime();
+        uint256 result = vestingBase3.getRemainingTime();
         assertEq(result, 0);
     }
 
@@ -201,15 +191,15 @@ contract VestingBase3Test is UnitTestUtils {
         vm.prank(adminDAO);
         vestingBase3.initiateClawback();
         goForward(10 weeks);
-        uint result = vestingBase3.getRemainingTime();
+        uint256 result = vestingBase3.getRemainingTime();
         assertEq(result, 0);
     }
 
     /// @notice  fuzz time remaining up to 52 weeks
-    function testGetRemainingTimeFuzz(uint time) public {
+    function testGetRemainingTimeFuzz(uint256 time) public {
         vm.assume(time < 52 weeks);
         goForward(time);
-        uint result = vestingBase3.getRemainingTime();
+        uint256 result = vestingBase3.getRemainingTime();
         assertEq(result, 52 weeks - time);
     }
 
@@ -218,13 +208,13 @@ contract VestingBase3Test is UnitTestUtils {
     /// @notice amount released after 1 day
     function testGetAmountReleased1Day() public {
         goForward(1 days);
-        uint result = vestingBase3.getAmountReleased();
+        uint256 result = vestingBase3.getAmountReleased();
         assertEq(result, (TEST_AMOUNT * 1 days) / 52 weeks);
     }
 
     /// @notice amount released initially
     function testGetAmountReleasedInitially() public {
-        uint result = vestingBase3.getAmountReleased();
+        uint256 result = vestingBase3.getAmountReleased();
         assertEq(result, 0);
     }
 
@@ -232,15 +222,15 @@ contract VestingBase3Test is UnitTestUtils {
     /// @dev should be the vestingAmount
     function testGetAmountReleasedVestingComplete() public {
         goForward(1 days + 52 weeks);
-        uint result = vestingBase3.getAmountReleased();
+        uint256 result = vestingBase3.getAmountReleased();
         assertEq(result, TEST_AMOUNT);
     }
 
     /// @notice fuzz amount released
-    function testFuzzGetAmountReleased(uint time) public {
+    function testFuzzGetAmountReleased(uint256 time) public {
         vm.assume(time <= 52 weeks);
         goForward(time);
-        uint result = vestingBase3.getAmountReleased();
+        uint256 result = vestingBase3.getAmountReleased();
         assertEq(result, (TEST_AMOUNT * time) / 52 weeks);
     }
 
@@ -249,14 +239,14 @@ contract VestingBase3Test is UnitTestUtils {
     /// @notice amount unreleased after 1 day
     function testGetAmountUnreleased1Day() public {
         goForward(1 days);
-        uint result = vestingBase3.getAmountUnreleased();
+        uint256 result = vestingBase3.getAmountUnreleased();
         assertEq(result, TEST_AMOUNT - ((TEST_AMOUNT * 1 days) / 52 weeks));
     }
 
     /// @notice amount unreleased initially
     /// @dev should be the whole package
     function testGetAmountUnreleasedInitially() public {
-        uint result = vestingBase3.getAmountUnreleased();
+        uint256 result = vestingBase3.getAmountUnreleased();
         assertEq(result, TEST_AMOUNT);
     }
 
@@ -264,7 +254,7 @@ contract VestingBase3Test is UnitTestUtils {
     /// @dev should be 0
     function testGetAmountUnreleasedVestingComplete() public {
         goForward(1 days + 52 weeks);
-        uint result = vestingBase3.getAmountUnreleased();
+        uint256 result = vestingBase3.getAmountUnreleased();
         assertEq(result, 0);
     }
 
@@ -274,15 +264,15 @@ contract VestingBase3Test is UnitTestUtils {
         goForward(2 weeks);
         vm.prank(adminDAO);
         vestingBase3.initiateClawback();
-        uint result = vestingBase3.getAmountUnreleased();
+        uint256 result = vestingBase3.getAmountUnreleased();
         assertEq(result, 0);
     }
 
     /// @notice fuzz amount unreleased
-    function testFuzzGetAmountUnreleased(uint time) public {
+    function testFuzzGetAmountUnreleased(uint256 time) public {
         vm.assume(time <= 52 weeks);
         goForward(time);
-        uint result = vestingBase3.getAmountUnreleased();
+        uint256 result = vestingBase3.getAmountUnreleased();
         assertEq(result, TEST_AMOUNT - ((TEST_AMOUNT * time) / 52 weeks));
     }
 
@@ -294,7 +284,7 @@ contract VestingBase3Test is UnitTestUtils {
         goForward(2 weeks);
         vm.prank(user1);
         vestingBase3.vest(user1);
-        uint result = vestingBase3.getAmountAvailable();
+        uint256 result = vestingBase3.getAmountAvailable();
         assertEq(result, 0);
     }
 
@@ -306,10 +296,10 @@ contract VestingBase3Test is UnitTestUtils {
         vestingBase3.vest(user1);
         goForward(1 weeks);
 
-        uint result = vestingBase3.getAmountAvailable();
+        uint256 result = vestingBase3.getAmountAvailable();
         assertEq(result, (TEST_AMOUNT * 1 weeks) / 52 weeks);
-        uint balanceResult = (TEST_AMOUNT * 2 weeks) / 52 weeks;
-        uint balance = kwenta.balanceOf(user1);
+        uint256 balanceResult = (TEST_AMOUNT * 2 weeks) / 52 weeks;
+        uint256 balance = kwenta.balanceOf(user1);
         assertEq(balanceResult, balance);
     }
 
@@ -320,7 +310,7 @@ contract VestingBase3Test is UnitTestUtils {
         vm.prank(adminDAO);
         vestingBase3.initiateClawback();
         goForward(2 weeks);
-        uint result = vestingBase3.getAmountAvailable();
+        uint256 result = vestingBase3.getAmountAvailable();
         assertEq(result, (TEST_AMOUNT * 2 weeks) / 52 weeks);
     }
 
@@ -329,7 +319,7 @@ contract VestingBase3Test is UnitTestUtils {
     function testGetAmountAvailableClawBackImmediately() public {
         vm.prank(adminDAO);
         vestingBase3.initiateClawback();
-        uint result = vestingBase3.getAmountAvailable();
+        uint256 result = vestingBase3.getAmountAvailable();
         assertEq(result, 0);
     }
 
@@ -353,12 +343,12 @@ contract VestingBase3Test is UnitTestUtils {
         vestingBase3.vest(user1);
         goForward(timeAfterVest);
 
-        uint available = vestingBase3.getAmountAvailable();
-        uint claimed = (TEST_AMOUNT * (timeBeforeVest)) / 52 weeks;
-        uint released = vestingBase3.getAmountReleased();
+        uint256 available = vestingBase3.getAmountAvailable();
+        uint256 claimed = (TEST_AMOUNT * (timeBeforeVest)) / 52 weeks;
+        uint256 released = vestingBase3.getAmountReleased();
         assertEq(available, released - claimed);
 
-        uint balance = kwenta.balanceOf(user1);
+        uint256 balance = kwenta.balanceOf(user1);
         assertEq(balance, claimed);
     }
 
@@ -384,12 +374,12 @@ contract VestingBase3Test is UnitTestUtils {
         vm.prank(adminDAO);
         vestingBase3.initiateClawback();
 
-        uint available = vestingBase3.getAmountAvailable();
-        uint claimed = (TEST_AMOUNT * (timeBeforeVest)) / 52 weeks;
-        uint clawed = TEST_AMOUNT - vestingBase3.getAmountReleased();
+        uint256 available = vestingBase3.getAmountAvailable();
+        uint256 claimed = (TEST_AMOUNT * (timeBeforeVest)) / 52 weeks;
+        uint256 clawed = TEST_AMOUNT - vestingBase3.getAmountReleased();
         assertEq(available, TEST_AMOUNT - clawed - claimed);
 
-        uint balance = kwenta.balanceOf(user1);
+        uint256 balance = kwenta.balanceOf(user1);
         assertEq(balance, claimed);
     }
 
@@ -430,11 +420,7 @@ contract VestingBase3Test is UnitTestUtils {
         assertEq(rewardEscrowV2.balanceOf(user2), 0);
 
         vm.prank(user2);
-        rewardEscrowV2.transferFrom(
-            address(vestingBase3),
-            user2,
-            entryId
-        );
+        rewardEscrowV2.transferFrom(address(vestingBase3), user2, entryId);
 
         assertEq(rewardEscrowV2.balanceOf(user2), 1);
     }
@@ -456,11 +442,7 @@ contract VestingBase3Test is UnitTestUtils {
 
         vm.expectRevert("ERC721: caller is not token owner or approved");
         vm.prank(user2);
-        rewardEscrowV2.transferFrom(
-            address(vestingBase3),
-            user2,
-            entryId
-        );
+        rewardEscrowV2.transferFrom(address(vestingBase3), user2, entryId);
     }
 
     // vest
@@ -470,8 +452,8 @@ contract VestingBase3Test is UnitTestUtils {
         goForward(2 weeks);
         vm.prank(user1);
         vestingBase3.vest(user1);
-        uint result = (TEST_AMOUNT * 2 weeks) / 52 weeks;
-        uint balance = kwenta.balanceOf(user1);
+        uint256 result = (TEST_AMOUNT * 2 weeks) / 52 weeks;
+        uint256 balance = kwenta.balanceOf(user1);
         assertEq(result, balance);
     }
 
@@ -495,8 +477,8 @@ contract VestingBase3Test is UnitTestUtils {
         goForward(1 days + 52 weeks);
         vm.prank(user1);
         vestingBase3.vest(user1);
-        uint result = TEST_AMOUNT;
-        uint balance = kwenta.balanceOf(user1);
+        uint256 result = TEST_AMOUNT;
+        uint256 balance = kwenta.balanceOf(user1);
         assertEq(result, balance);
     }
 
@@ -505,34 +487,34 @@ contract VestingBase3Test is UnitTestUtils {
         goForward(10 weeks);
         vm.prank(user1);
         vestingBase3.vest(user1);
-        uint result = (TEST_AMOUNT * 10 weeks) / 52 weeks;
-        uint balance = kwenta.balanceOf(user1);
+        uint256 result = (TEST_AMOUNT * 10 weeks) / 52 weeks;
+        uint256 balance = kwenta.balanceOf(user1);
         assertEq(result, balance);
 
         goForward(10 weeks);
         vm.prank(user1);
         vestingBase3.vest(user1);
-        uint result2 = (TEST_AMOUNT * 20 weeks) / 52 weeks;
-        uint balance2 = kwenta.balanceOf(user1);
+        uint256 result2 = (TEST_AMOUNT * 20 weeks) / 52 weeks;
+        uint256 balance2 = kwenta.balanceOf(user1);
         assertEq(result2, balance2);
 
         goForward(10 weeks);
         vm.prank(user1);
         vestingBase3.vest(user1);
-        uint result3 = (TEST_AMOUNT * 30 weeks) / 52 weeks;
-        uint balance3 = kwenta.balanceOf(user1);
+        uint256 result3 = (TEST_AMOUNT * 30 weeks) / 52 weeks;
+        uint256 balance3 = kwenta.balanceOf(user1);
         assertEq(result3, balance3);
     }
 
     /// @notice fuzz vesting
-    function testFuzzVesting(uint time) public {
+    function testFuzzVesting(uint256 time) public {
         vm.assume(time <= 52 weeks);
         vm.assume(time >= 2 weeks);
         goForward(time);
         vm.prank(user1);
         vestingBase3.vest(user1);
-        uint result = (TEST_AMOUNT * time) / 52 weeks;
-        uint balance = kwenta.balanceOf(user1);
+        uint256 result = (TEST_AMOUNT * time) / 52 weeks;
+        uint256 balance = kwenta.balanceOf(user1);
         assertEq(result, balance);
     }
 
@@ -552,8 +534,8 @@ contract VestingBase3Test is UnitTestUtils {
         goForward(2 weeks + 1 days);
         vm.prank(user1);
         vestingBase3.vest(user1);
-        uint result = (TEST_AMOUNT * (4 weeks + 1 days)) / 52 weeks;
-        uint balance = kwenta.balanceOf(user1);
+        uint256 result = (TEST_AMOUNT * (4 weeks + 1 days)) / 52 weeks;
+        uint256 balance = kwenta.balanceOf(user1);
         assertEq(result, balance);
     }
 
@@ -575,15 +557,15 @@ contract VestingBase3Test is UnitTestUtils {
 
         vm.prank(user1);
         vestingBase3.vest(user1);
-        uint result = TEST_AMOUNT;
-        uint balance = kwenta.balanceOf(user1);
+        uint256 result = TEST_AMOUNT;
+        uint256 balance = kwenta.balanceOf(user1);
         assertEq(result, balance);
     }
 
     /// @notice vest immediately but the start date was in the past (fuzzed)
     /// @dev should be fuzzed amount of tokens
     function testFuzzVestWithEarlyStartDate(uint32 _startedEarlyBy) public {
-        uint startedEarlyBy = _startedEarlyBy;
+        uint256 startedEarlyBy = _startedEarlyBy;
 
         vm.assume(startedEarlyBy < 52 weeks);
         vm.assume(startedEarlyBy > 0);
@@ -602,8 +584,8 @@ contract VestingBase3Test is UnitTestUtils {
 
         vm.prank(user1);
         vestingBase3.vest(user1);
-        uint result = (TEST_AMOUNT * (startedEarlyBy + 2 weeks)) / 52 weeks;
-        uint balance = kwenta.balanceOf(user1);
+        uint256 result = (TEST_AMOUNT * (startedEarlyBy + 2 weeks)) / 52 weeks;
+        uint256 balance = kwenta.balanceOf(user1);
         if (startedEarlyBy + 2 weeks > 52 weeks) {
             assertEq(TEST_AMOUNT, balance);
         } else {
@@ -619,8 +601,8 @@ contract VestingBase3Test is UnitTestUtils {
         vm.prank(user1);
         vestingBase3.vest(address(vestingBase3));
         /// @dev proxy should have the 2 weeks worth of vest
-        uint result = (TEST_AMOUNT * 2 weeks) / 52 weeks;
-        uint balance = kwenta.balanceOf(address(vestingBase3));
+        uint256 result = (TEST_AMOUNT * 2 weeks) / 52 weeks;
+        uint256 balance = kwenta.balanceOf(address(vestingBase3));
         assertEq(result, balance);
 
         /// @dev user should get all the tokens after
@@ -628,8 +610,8 @@ contract VestingBase3Test is UnitTestUtils {
         goForward(2 weeks);
         vm.prank(user1);
         vestingBase3.vest(user1);
-        uint result2 = (TEST_AMOUNT * 4 weeks) / 52 weeks;
-        uint balance2 = kwenta.balanceOf(user1);
+        uint256 result2 = (TEST_AMOUNT * 4 weeks) / 52 weeks;
+        uint256 balance2 = kwenta.balanceOf(user1);
         assertEq(result2, balance2);
     }
 
@@ -679,7 +661,7 @@ contract VestingBase3Test is UnitTestUtils {
         goForward(26 weeks);
         vm.prank(adminDAO);
         vestingBase3.initiateClawback();
-        uint result = TEST_AMOUNT / 2;
+        uint256 result = TEST_AMOUNT / 2;
         assertEq(0, kwenta.balanceOf(adminDAO));
 
         vm.prank(adminDAO);
@@ -688,12 +670,12 @@ contract VestingBase3Test is UnitTestUtils {
     }
 
     /// @notice fuzz claw back
-    function testFuzzClawBack(uint time) public {
+    function testFuzzClawBack(uint256 time) public {
         vm.assume(time < 52 weeks);
         goForward(time);
         vm.prank(adminDAO);
         vestingBase3.initiateClawback();
-        uint result = TEST_AMOUNT - vestingBase3.getAmountReleased();
+        uint256 result = TEST_AMOUNT - vestingBase3.getAmountReleased();
         assertEq(0, kwenta.balanceOf(adminDAO));
 
         if (time < 2 weeks) {
@@ -714,7 +696,7 @@ contract VestingBase3Test is UnitTestUtils {
         vestingBase3.vest(address(vestingBase3));
         vm.prank(adminDAO);
         vestingBase3.initiateClawback();
-        uint result = TEST_AMOUNT - vestingBase3.getAmountReleased();
+        uint256 result = TEST_AMOUNT - vestingBase3.getAmountReleased();
         assertEq(0, kwenta.balanceOf(adminDAO));
 
         vm.prank(adminDAO);
@@ -732,7 +714,7 @@ contract VestingBase3Test is UnitTestUtils {
         goForward(26 weeks);
         vm.prank(adminDAO);
         vestingBase3.initiateClawback();
-        uint result = TEST_AMOUNT - vestingBase3.getAmountReleased();
+        uint256 result = TEST_AMOUNT - vestingBase3.getAmountReleased();
         assertEq(0, kwenta.balanceOf(adminDAO));
 
         vm.prank(adminDAO);
@@ -775,9 +757,8 @@ contract VestingBase3Test is UnitTestUtils {
         vestingBase3.compoundRewards();
         goForward(2 weeks);
 
-        uint256 stakedEscrow = stakingRewardsV2.escrowedBalanceOf(
-            address(vestingBase3)
-        );
+        uint256 stakedEscrow =
+            stakingRewardsV2.escrowedBalanceOf(address(vestingBase3));
         assertGt(stakedEscrow, 0);
         vm.prank(user1);
         vestingBase3.unstakeEscrow(stakedEscrow);
@@ -793,9 +774,8 @@ contract VestingBase3Test is UnitTestUtils {
         vestingBase3.compoundRewards();
         goForward(2 weeks);
 
-        uint256 stakedEscrow = stakingRewardsV2.escrowedBalanceOf(
-            address(vestingBase3)
-        );
+        uint256 stakedEscrow =
+            stakingRewardsV2.escrowedBalanceOf(address(vestingBase3));
         vm.expectRevert(VestingBase3.NotBeneficiary.selector);
         vestingBase3.unstakeEscrow(stakedEscrow);
     }

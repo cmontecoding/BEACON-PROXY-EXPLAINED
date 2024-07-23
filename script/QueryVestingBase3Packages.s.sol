@@ -32,10 +32,7 @@ contract QueryVestingBase3Packages is Script {
             );
 
             VestingBase3 package = VestingBase3(packages[i]);
-            console.log(
-                "package address:                   ",
-                address(package)
-            );
+            console.log("package address:                   ", address(package));
 
             address beneficiary = package.beneficiary();
             uint256 vestingAmount = package.vestingAmount();
@@ -53,13 +50,11 @@ contract QueryVestingBase3Packages is Script {
             // console.log("duration (years):                  ", durationYears);
             // console.log("full vesting amount (18 decimals): ", vestingAmount);
             console.log(
-                "full vesting amount (no decimals): ",
-                vestingAmount / 1 ether
+                "full vesting amount (no decimals): ", vestingAmount / 1 ether
             );
             // console.log("vested             (18 decimals):  ", vestableAmount);
             console.log(
-                "vested             (no decimals):  ",
-                vestableAmount / 1 ether
+                "vested             (no decimals):  ", vestableAmount / 1 ether
             );
             // console.log(
             //     "can be clawed back (18 decimals):  ",

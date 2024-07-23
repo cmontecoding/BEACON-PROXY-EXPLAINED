@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.19;
 
-import {BeaconProxy} from "../../lib/openzeppelin-contracts/contracts/proxy/beacon/BeaconProxy.sol";
-import {IStakingRewardsV2} from "../../lib/token/contracts/interfaces/IStakingRewardsV2.sol";
-import {DefaultStakingV2Setup} from "lib/token/test/foundry/utils/setup/DefaultStakingV2Setup.t.sol";
+import {BeaconProxy} from
+    "../../lib/openzeppelin-contracts/contracts/proxy/beacon/BeaconProxy.sol";
+import {IStakingRewardsV2} from
+    "../../lib/token/contracts/interfaces/IStakingRewardsV2.sol";
+import {DefaultStakingV2Setup} from
+    "lib/token/test/foundry/utils/setup/DefaultStakingV2Setup.t.sol";
 import {Test} from "../../lib/forge-std/src/Test.sol";
 import {VestingBase3} from "../../src/VestingBase3.sol";
 import {VestingFactoryBeacon} from "../../src/VestingFactoryBeacon.sol";
-import {Initializable} from "../../lib/openzeppelin-contracts/contracts/proxy/utils/Initializable.sol";
+import {Initializable} from
+    "../../lib/openzeppelin-contracts/contracts/proxy/utils/Initializable.sol";
 import {console} from "../../lib/forge-std/src/console.sol";
 
 contract UnitTestUtils is DefaultStakingV2Setup {

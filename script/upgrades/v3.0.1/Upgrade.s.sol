@@ -23,11 +23,12 @@ contract UpgradeVestingPackagesOptimism is Script {
     }
 
     function upgrade() public returns (address implementation) {
-        implementation = address(new VestingBase3({
-            _stakingRewards: OPTIMISM_STAKING_REWARDS_V2,
-            _rewardEscrow: OPTIMISM_REWARD_ESCROW_V2,
-            _kwenta: OPTIMISM_KWENTA
-        }));
+        implementation = address(
+            new VestingBase3({
+                _stakingRewards: OPTIMISM_STAKING_REWARDS_V2,
+                _rewardEscrow: OPTIMISM_REWARD_ESCROW_V2,
+                _kwenta: OPTIMISM_KWENTA
+            })
+        );
     }
 }
-

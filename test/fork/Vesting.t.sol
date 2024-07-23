@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.18;
 
-import {BeaconProxy} from "../../lib/openzeppelin-contracts/contracts/proxy/beacon/BeaconProxy.sol";
-import {IRewardEscrowV2} from "../../lib/token/contracts/interfaces/IRewardEscrowV2.sol";
-import {IStakingRewardsV2} from "../../lib/token/contracts/interfaces/IStakingRewardsV2.sol";
-import {ISupplySchedule} from "../../lib/token/contracts/interfaces/ISupplySchedule.sol";
+import {BeaconProxy} from
+    "../../lib/openzeppelin-contracts/contracts/proxy/beacon/BeaconProxy.sol";
+import {IRewardEscrowV2} from
+    "../../lib/token/contracts/interfaces/IRewardEscrowV2.sol";
+import {IStakingRewardsV2} from
+    "../../lib/token/contracts/interfaces/IStakingRewardsV2.sol";
+import {ISupplySchedule} from
+    "../../lib/token/contracts/interfaces/ISupplySchedule.sol";
 import {Kwenta} from "../../lib/token/contracts/Kwenta.sol";
 import {RewardEscrowV2} from "../../lib/token/contracts/RewardEscrowV2.sol";
 import {StakingRewardsV2} from "../../lib/token/contracts/StakingRewardsV2.sol";
@@ -28,8 +32,7 @@ contract VestingTest is Test {
 
     // events we test for
     event PackageCreated(
-        address indexed vestingBaseAddress,
-        address indexed beneficiary
+        address indexed vestingBaseAddress, address indexed beneficiary
     );
     event OperatorApproved(address owner, address operator, bool approved);
 
@@ -213,9 +216,9 @@ contract VestingTest is Test {
         vm.assume(durationLength > 0);
 
         // Ensure that all the lengths are not the same
-        bool allSameLength = beneficiaryLength == startDateLength &&
-            startDateLength == vestingAmountLength &&
-            vestingAmountLength == durationLength;
+        bool allSameLength = beneficiaryLength == startDateLength
+            && startDateLength == vestingAmountLength
+            && vestingAmountLength == durationLength;
         vm.assume(!allSameLength);
 
         // setup for this test
@@ -322,11 +325,7 @@ contract VestingTest is Test {
         address actualAddr;
         for (uint256 i = 0; i < 4; i++) {
             predictedAddr = predictAddressForProxy(
-                factory.nonce() - (1 + i),
-                a[i],
-                b[i],
-                c[i],
-                d[i]
+                factory.nonce() - (1 + i), a[i], b[i], c[i], d[i]
             );
             actualAddr = factory.getVestingProxyAddresses(a[i])[0];
             assertEq(predictedAddr, actualAddr);
@@ -357,13 +356,8 @@ contract VestingTest is Test {
         d[0] = ONE_YEAR;
 
         // predict address it will be deployed to internally
-        address predictedAddr = predictAddressForProxy(
-            factory.nonce(),
-            a[0],
-            b[0],
-            c[0],
-            d[0]
-        );
+        address predictedAddr =
+            predictAddressForProxy(factory.nonce(), a[0], b[0], c[0], d[0]);
         // deploy vestingBase with same params
         vm.prank(owner);
         factory.createVestingPackage({
@@ -385,7 +379,6 @@ contract VestingTest is Test {
     /**
      * INTERNALS
      */
-
     function testBaseOwnerSet() public {
         assertEq(vestingBase3.owner(), owner);
     }
@@ -401,7 +394,6 @@ contract VestingTest is Test {
     /**
      * OPERATOR
      */
-
     function testApproveOperator() public {
         vm.expectEmit(true, true, true, true);
         emit OperatorApproved(address(vestingBase3), beneficiary, true);
@@ -427,7 +419,6 @@ contract VestingTest is Test {
     /**
      * AUTH
      */
-
     function testOnlyBeneficiary_HarvestRewards() public {
         // expect next call to revert
         vm.expectRevert(
@@ -480,7 +471,6 @@ contract VestingTest is Test {
     /**
      * VIEWS
      */
-
     function testGetNonStakedEscrowAmount() public {
         assertEq(vestingBase3.getNonStakedEscrowAmount(), 0);
     }
@@ -497,7 +487,6 @@ contract VestingTest is Test {
     }
 
     function testGetStakedAmounts() public {
-
         // skip 5 weeks
         vm.warp(block.timestamp + 5 weeks);
 
@@ -509,19 +498,17 @@ contract VestingTest is Test {
         vm.prank(beneficiary);
         vestingBase3.vest(beneficiary);
 
-        uint unstakedEscrow = vestingBase3.getNonStakedEscrowAmount();
-        uint stakedEscrow = vestingBase3.getStakedEscrowAmount();
-        uint stakedNonEscrow = vestingBase3.getStakedNonEscrowAmount();
-        uint totalStaked = vestingBase3.getTotalStaked();
+        uint256 unstakedEscrow = vestingBase3.getNonStakedEscrowAmount();
+        uint256 stakedEscrow = vestingBase3.getStakedEscrowAmount();
+        uint256 stakedNonEscrow = vestingBase3.getStakedNonEscrowAmount();
+        uint256 totalStaked = vestingBase3.getTotalStaked();
         assertGt(unstakedEscrow, 0);
         assertEq(stakedEscrow, 0);
         assertEq(
-            stakedNonEscrow,
-            TEST_AMOUNT - ((TEST_AMOUNT * 5 weeks) / 52 weeks)
+            stakedNonEscrow, TEST_AMOUNT - ((TEST_AMOUNT * 5 weeks) / 52 weeks)
         );
         assertEq(
-            totalStaked,
-            TEST_AMOUNT - ((TEST_AMOUNT * 5 weeks) / 52 weeks)
+            totalStaked, TEST_AMOUNT - ((TEST_AMOUNT * 5 weeks) / 52 weeks)
         );
     }
 
@@ -544,26 +531,23 @@ contract VestingTest is Test {
         vm.prank(beneficiary);
         vestingBase3.stakeEscrowed();
 
-        uint unstakedEscrow = vestingBase3.getNonStakedEscrowAmount();
-        uint stakedEscrow = vestingBase3.getStakedEscrowAmount();
-        uint stakedNonEscrow = vestingBase3.getStakedNonEscrowAmount();
-        uint totalStaked = vestingBase3.getTotalStaked();
+        uint256 unstakedEscrow = vestingBase3.getNonStakedEscrowAmount();
+        uint256 stakedEscrow = vestingBase3.getStakedEscrowAmount();
+        uint256 stakedNonEscrow = vestingBase3.getStakedNonEscrowAmount();
+        uint256 totalStaked = vestingBase3.getTotalStaked();
         assertEq(unstakedEscrow, 0);
         assertGt(stakedEscrow, 0);
         assertEq(
-            stakedNonEscrow,
-            TEST_AMOUNT - ((TEST_AMOUNT * 5 weeks) / 52 weeks)
+            stakedNonEscrow, TEST_AMOUNT - ((TEST_AMOUNT * 5 weeks) / 52 weeks)
         );
         assertGt(
-            totalStaked,
-            TEST_AMOUNT - ((TEST_AMOUNT * 5 weeks) / 52 weeks)
+            totalStaked, TEST_AMOUNT - ((TEST_AMOUNT * 5 weeks) / 52 weeks)
         );
     }
 
     /**
      * VEST/CLAWBACK LOGIC
      */
-
     function testVest() public {
         vm.warp(block.timestamp + 10 weeks);
         vm.prank(beneficiary);
@@ -584,7 +568,9 @@ contract VestingTest is Test {
         } else {
             vm.prank(beneficiary);
             vestingBase3.vest(beneficiary);
-            assertEq(kwenta.balanceOf(beneficiary), vestingBase3.amountClaimed());
+            assertEq(
+                kwenta.balanceOf(beneficiary), vestingBase3.amountClaimed()
+            );
         }
     }
 
@@ -593,22 +579,22 @@ contract VestingTest is Test {
         vm.warp(block.timestamp + 10 weeks);
         vm.prank(beneficiary);
         vestingBase3.vest(beneficiary);
-        uint result = (TEST_AMOUNT * 10 weeks) / 52 weeks;
-        uint balance = kwenta.balanceOf(beneficiary);
+        uint256 result = (TEST_AMOUNT * 10 weeks) / 52 weeks;
+        uint256 balance = kwenta.balanceOf(beneficiary);
         assertEq(result, balance);
 
         vm.warp(block.timestamp + 10 weeks);
         vm.prank(beneficiary);
         vestingBase3.vest(beneficiary);
-        uint result2 = (TEST_AMOUNT * 20 weeks) / 52 weeks;
-        uint balance2 = kwenta.balanceOf(beneficiary);
+        uint256 result2 = (TEST_AMOUNT * 20 weeks) / 52 weeks;
+        uint256 balance2 = kwenta.balanceOf(beneficiary);
         assertEq(result2, balance2);
 
         vm.warp(block.timestamp + 10 weeks);
         vm.prank(beneficiary);
         vestingBase3.vest(beneficiary);
-        uint result3 = (TEST_AMOUNT * 30 weeks) / 52 weeks;
-        uint balance3 = kwenta.balanceOf(beneficiary);
+        uint256 result3 = (TEST_AMOUNT * 30 weeks) / 52 weeks;
+        uint256 balance3 = kwenta.balanceOf(beneficiary);
         assertEq(result3, balance3);
     }
 
@@ -629,8 +615,8 @@ contract VestingTest is Test {
         vm.warp(block.timestamp + 2 weeks);
         vm.prank(beneficiary);
         vestingBase3.vest(beneficiary);
-        uint result = (TEST_AMOUNT * 4 weeks) / 52 weeks;
-        uint balance = kwenta.balanceOf(beneficiary);
+        uint256 result = (TEST_AMOUNT * 4 weeks) / 52 weeks;
+        uint256 balance = kwenta.balanceOf(beneficiary);
         assertEq(result, balance);
     }
 
@@ -651,14 +637,14 @@ contract VestingTest is Test {
         vm.warp(block.timestamp + 2 weeks);
         vm.prank(beneficiary);
         vestingBase3.vest(beneficiary);
-        uint result = TEST_AMOUNT;
-        uint balance = kwenta.balanceOf(beneficiary);
+        uint256 result = TEST_AMOUNT;
+        uint256 balance = kwenta.balanceOf(beneficiary);
         assertEq(result, balance);
     }
 
     /// @notice vest immediately but the start date was in the past (fuzzed)
     /// @dev should be fuzzed amount of tokens + 2 week unstaking cooldown
-    function testFuzzVestWithEarlyStartDate(uint startedEarlyBy) public {
+    function testFuzzVestWithEarlyStartDate(uint256 startedEarlyBy) public {
         /// @dev cant be more than 52 weeks total
         vm.assume(startedEarlyBy < 50 weeks);
 
@@ -676,8 +662,8 @@ contract VestingTest is Test {
         vm.warp(block.timestamp + 2 weeks);
         vm.prank(beneficiary);
         vestingBase3.vest(beneficiary);
-        uint result = (TEST_AMOUNT * (startedEarlyBy + 2 weeks)) / 52 weeks;
-        uint balance = kwenta.balanceOf(beneficiary);
+        uint256 result = (TEST_AMOUNT * (startedEarlyBy + 2 weeks)) / 52 weeks;
+        uint256 balance = kwenta.balanceOf(beneficiary);
         assertEq(result, balance);
     }
 
@@ -698,7 +684,7 @@ contract VestingTest is Test {
         );
     }
 
-    function testClawBackUnvestedKwentaFuzz(uint time) public {
+    function testClawBackUnvestedKwentaFuzz(uint256 time) public {
         vm.prank(owner);
         /// @dev can vest but can't unstake less than 2 weeks
         /// because of stakingV2 requirement
@@ -712,7 +698,7 @@ contract VestingTest is Test {
         );
     }
 
-    function testTryToVestAfterClawBackFuzz(uint time) public {
+    function testTryToVestAfterClawBackFuzz(uint256 time) public {
         vm.prank(owner);
         /// @dev can vest but can't unstake less than 2 weeks
         /// because of stakingV2 requirement
@@ -774,7 +760,6 @@ contract VestingTest is Test {
      * (4) more time passes
      * (4) cc vests cliffs which became eligible on step (2) but not clawed back in step (3)
      */
-
     function testVestClawBackScenario_1() public {
         deployVestingProxy({
             _vestingAmount: TEST_AMOUNT,
@@ -806,10 +791,11 @@ contract VestingTest is Test {
 
         // assert amounts vested are correct
         assertEq(
-            vestingBase3.amountClawedBack(),
-            (TEST_AMOUNT * 4 weeks) / 8 weeks
+            vestingBase3.amountClawedBack(), (TEST_AMOUNT * 4 weeks) / 8 weeks
         );
-        assertEq(kwenta.balanceOf(beneficiary), (TEST_AMOUNT * 4 weeks) / 8 weeks);
+        assertEq(
+            kwenta.balanceOf(beneficiary), (TEST_AMOUNT * 4 weeks) / 8 weeks
+        );
     }
 
     function testVestClawBackScenario_2() public {
@@ -843,16 +829,16 @@ contract VestingTest is Test {
 
         // assert amounts vested are correct
         assertEq(
-            vestingBase3.amountClawedBack(),
-            (TEST_AMOUNT * 1 weeks) / 5 weeks
+            vestingBase3.amountClawedBack(), (TEST_AMOUNT * 1 weeks) / 5 weeks
         );
-        assertEq(kwenta.balanceOf(beneficiary), (TEST_AMOUNT * 4 weeks) / 5 weeks);
+        assertEq(
+            kwenta.balanceOf(beneficiary), (TEST_AMOUNT * 4 weeks) / 5 weeks
+        );
     }
 
     /**
      * HARVEST/TRANSFER/STAKE/VEST ESCROWED
      */
-
     function testGetStakedAmount() public {
         assertEq(
             TEST_AMOUNT,
@@ -927,7 +913,6 @@ contract VestingTest is Test {
     }
 
     function testStakeEscrowed() public {
-
         // skip 5 weeks
         vm.warp(block.timestamp + 5 weeks);
 
@@ -970,7 +955,7 @@ contract VestingTest is Test {
         assertGt(postEOABal, preEOABal);
     }
 
-    function testVestEscrowedFuzz(uint time, uint time2) public {
+    function testVestEscrowedFuzz(uint256 time, uint256 time2) public {
         // get vesting id
         uint256 id = rewardEscrowV2.nextEntryId();
         uint256[] memory entryIDs = new uint256[](1);
@@ -1054,7 +1039,9 @@ contract VestingTest is Test {
         vestingBase3.vest(beneficiary);
 
         // EOA should only have 6 weeks of token
-        assertEq(kwenta.balanceOf(beneficiary), (6 weeks * TEST_AMOUNT) / 52 weeks);
+        assertEq(
+            kwenta.balanceOf(beneficiary), (6 weeks * TEST_AMOUNT) / 52 weeks
+        );
 
         // EOA should have more than remaining week(s) of token staked
         // due to staking the escrowed rewards
@@ -1173,6 +1160,7 @@ contract VestingTest is Test {
         });
 
         // set vestingBase internally
-        vestingBase3 = VestingBase3(factory.getVestingProxyAddresses(beneficiary)[0]);
+        vestingBase3 =
+            VestingBase3(factory.getVestingProxyAddresses(beneficiary)[0]);
     }
 }

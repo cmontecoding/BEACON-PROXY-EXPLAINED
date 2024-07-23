@@ -115,9 +115,8 @@ contract VestingFactory is Owned {
 
         // if not all params are the same length, throw
         if (
-            length != _startDate.length ||
-            length != _vestingAmount.length ||
-            length != _cliffCount.length
+            length != _startDate.length || length != _vestingAmount.length
+                || length != _cliffCount.length
         ) {
             revert InvalidPackageParams();
         }

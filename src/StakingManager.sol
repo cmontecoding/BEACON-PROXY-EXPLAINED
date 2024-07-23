@@ -3,7 +3,8 @@ pragma solidity ^0.8.18;
 
 import {RewardEscrowV2} from "../lib/token/contracts/RewardEscrowV2.sol";
 import {StakingRewardsV2} from "../lib/token/contracts/StakingRewardsV2.sol";
-import {Ownable2Step} from "lib/openzeppelin-contracts/contracts/access/Ownable2Step.sol";
+import {Ownable2Step} from
+    "lib/openzeppelin-contracts/contracts/access/Ownable2Step.sol";
 
 /// @title Staking Manager
 /// @author Thomas Harper
@@ -35,9 +36,8 @@ contract StakingManager is Ownable2Step {
     /// @param _owner: address of the owner
     constructor(address _stakingRewardsV2, address _owner) {
         stakingRewardsV2 = StakingRewardsV2(_stakingRewardsV2);
-        rewardEscrowV2 = RewardEscrowV2(
-            address(stakingRewardsV2.rewardEscrow())
-        );
+        rewardEscrowV2 =
+            RewardEscrowV2(address(stakingRewardsV2.rewardEscrow()));
         _transferOwnership(_owner);
     }
 
@@ -145,9 +145,7 @@ contract StakingManager is Ownable2Step {
                 rewardEscrowV2.transferFrom(staker, _to, nextEntryId + i);
             }
         }
-        uint256 unstakedEscrow = stakingRewardsV2.unstakedEscrowedBalanceOf(
-            _to
-        );
+        uint256 unstakedEscrow = stakingRewardsV2.unstakedEscrowedBalanceOf(_to);
         stakingRewardsV2.stakeEscrowOnBehalf(_to, unstakedEscrow);
     }
 

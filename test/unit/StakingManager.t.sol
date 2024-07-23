@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.19;
 
-import {BeaconProxy} from "../../lib/openzeppelin-contracts/contracts/proxy/beacon/BeaconProxy.sol";
-import {IStakingRewardsV2} from "../../lib/token/contracts/interfaces/IStakingRewardsV2.sol";
+import {BeaconProxy} from
+    "../../lib/openzeppelin-contracts/contracts/proxy/beacon/BeaconProxy.sol";
+import {IStakingRewardsV2} from
+    "../../lib/token/contracts/interfaces/IStakingRewardsV2.sol";
 import {Test} from "../../lib/forge-std/src/Test.sol";
 import {VestingBase3} from "../../src/VestingBase3.sol";
 import {VestingFactoryBeacon} from "../../src/VestingFactoryBeacon.sol";
-import {Initializable} from "../../lib/openzeppelin-contracts/contracts/proxy/utils/Initializable.sol";
+import {Initializable} from
+    "../../lib/openzeppelin-contracts/contracts/proxy/utils/Initializable.sol";
 import {UnitTestUtils} from "test/utils/UnitTestUtils.sol";
 import {StakingManager} from "src/StakingManager.sol";
 import {console} from "../../lib/forge-std/src/console.sol";
@@ -54,19 +57,14 @@ contract StakingManagerTest is UnitTestUtils {
         vestingContracts.push(vestingBase3);
         vestingContractAddresses.push(address(vestingBase3));
 
-        stakingManager = new StakingManager(
-            address(stakingRewardsV2),
-            address(user1)
-        );
+        stakingManager =
+            new StakingManager(address(stakingRewardsV2), address(user1));
 
         for (uint256 i = 0; i < vestingContracts.length; i++) {
             vm.prank(user1);
             vestingContracts[i].approveOperator(address(stakingManager), true);
             vm.prank(user1);
-            vestingContracts[i].setApprovalForAll(
-                address(stakingManager),
-                true
-            );
+            vestingContracts[i].setApprovalForAll(address(stakingManager), true);
         }
 
         vm.prank(user1);
@@ -199,28 +197,22 @@ contract StakingManagerTest is UnitTestUtils {
         vm.prank(user1);
         stakingManager.setStakers(vestingContractAddresses);
 
-        uint256 before1 = stakingRewardsV2.escrowedBalanceOf(
-            vestingContractAddresses[0]
-        );
-        uint256 before2 = stakingRewardsV2.escrowedBalanceOf(
-            vestingContractAddresses[1]
-        );
-        uint256 before3 = stakingRewardsV2.escrowedBalanceOf(
-            vestingContractAddresses[2]
-        );
+        uint256 before1 =
+            stakingRewardsV2.escrowedBalanceOf(vestingContractAddresses[0]);
+        uint256 before2 =
+            stakingRewardsV2.escrowedBalanceOf(vestingContractAddresses[1]);
+        uint256 before3 =
+            stakingRewardsV2.escrowedBalanceOf(vestingContractAddresses[2]);
 
         vm.prank(user1);
         stakingManager.multiCompound();
 
-        uint256 after1 = stakingRewardsV2.escrowedBalanceOf(
-            vestingContractAddresses[0]
-        );
-        uint256 after2 = stakingRewardsV2.escrowedBalanceOf(
-            vestingContractAddresses[1]
-        );
-        uint256 after3 = stakingRewardsV2.escrowedBalanceOf(
-            vestingContractAddresses[2]
-        );
+        uint256 after1 =
+            stakingRewardsV2.escrowedBalanceOf(vestingContractAddresses[0]);
+        uint256 after2 =
+            stakingRewardsV2.escrowedBalanceOf(vestingContractAddresses[1]);
+        uint256 after3 =
+            stakingRewardsV2.escrowedBalanceOf(vestingContractAddresses[2]);
 
         assertGt(after1, before1);
         assertGt(after2, before2);
@@ -237,28 +229,22 @@ contract StakingManagerTest is UnitTestUtils {
         vm.prank(user1);
         stakingManager.setStakers(vestingContractAddresses);
 
-        uint256 before1 = stakingRewardsV2.escrowedBalanceOf(
-            vestingContractAddresses[0]
-        );
-        uint256 before2 = stakingRewardsV2.escrowedBalanceOf(
-            vestingContractAddresses[1]
-        );
-        uint256 before3 = stakingRewardsV2.escrowedBalanceOf(
-            vestingContractAddresses[2]
-        );
+        uint256 before1 =
+            stakingRewardsV2.escrowedBalanceOf(vestingContractAddresses[0]);
+        uint256 before2 =
+            stakingRewardsV2.escrowedBalanceOf(vestingContractAddresses[1]);
+        uint256 before3 =
+            stakingRewardsV2.escrowedBalanceOf(vestingContractAddresses[2]);
 
         vm.prank(user3);
         stakingManager.multiCompound();
 
-        uint256 after1 = stakingRewardsV2.escrowedBalanceOf(
-            vestingContractAddresses[0]
-        );
-        uint256 after2 = stakingRewardsV2.escrowedBalanceOf(
-            vestingContractAddresses[1]
-        );
-        uint256 after3 = stakingRewardsV2.escrowedBalanceOf(
-            vestingContractAddresses[2]
-        );
+        uint256 after1 =
+            stakingRewardsV2.escrowedBalanceOf(vestingContractAddresses[0]);
+        uint256 after2 =
+            stakingRewardsV2.escrowedBalanceOf(vestingContractAddresses[1]);
+        uint256 after3 =
+            stakingRewardsV2.escrowedBalanceOf(vestingContractAddresses[2]);
 
         assertGt(after1, before1);
         assertGt(after2, before2);
@@ -278,29 +264,23 @@ contract StakingManagerTest is UnitTestUtils {
         stakingManager.setStakers(vestingContractAddresses);
 
         uint256 user1Before = stakingRewardsV2.escrowedBalanceOf(user1);
-        uint256 before1 = stakingRewardsV2.escrowedBalanceOf(
-            vestingContractAddresses[0]
-        );
-        uint256 before2 = stakingRewardsV2.escrowedBalanceOf(
-            vestingContractAddresses[1]
-        );
-        uint256 before3 = stakingRewardsV2.escrowedBalanceOf(
-            vestingContractAddresses[2]
-        );
+        uint256 before1 =
+            stakingRewardsV2.escrowedBalanceOf(vestingContractAddresses[0]);
+        uint256 before2 =
+            stakingRewardsV2.escrowedBalanceOf(vestingContractAddresses[1]);
+        uint256 before3 =
+            stakingRewardsV2.escrowedBalanceOf(vestingContractAddresses[2]);
 
         vm.prank(user1);
         stakingManager.multiCompoundTo(user1);
 
         uint256 user1After = stakingRewardsV2.escrowedBalanceOf(user1);
-        uint256 after1 = stakingRewardsV2.escrowedBalanceOf(
-            vestingContractAddresses[0]
-        );
-        uint256 after2 = stakingRewardsV2.escrowedBalanceOf(
-            vestingContractAddresses[1]
-        );
-        uint256 after3 = stakingRewardsV2.escrowedBalanceOf(
-            vestingContractAddresses[2]
-        );
+        uint256 after1 =
+            stakingRewardsV2.escrowedBalanceOf(vestingContractAddresses[0]);
+        uint256 after2 =
+            stakingRewardsV2.escrowedBalanceOf(vestingContractAddresses[1]);
+        uint256 after3 =
+            stakingRewardsV2.escrowedBalanceOf(vestingContractAddresses[2]);
 
         assertEq(after1, before1);
         assertEq(after2, before2);
@@ -321,29 +301,23 @@ contract StakingManagerTest is UnitTestUtils {
         stakingManager.setStakers(vestingContractAddresses);
 
         uint256 user1Before = stakingRewardsV2.escrowedBalanceOf(user1);
-        uint256 before1 = stakingRewardsV2.escrowedBalanceOf(
-            vestingContractAddresses[0]
-        );
-        uint256 before2 = stakingRewardsV2.escrowedBalanceOf(
-            vestingContractAddresses[1]
-        );
-        uint256 before3 = stakingRewardsV2.escrowedBalanceOf(
-            vestingContractAddresses[2]
-        );
+        uint256 before1 =
+            stakingRewardsV2.escrowedBalanceOf(vestingContractAddresses[0]);
+        uint256 before2 =
+            stakingRewardsV2.escrowedBalanceOf(vestingContractAddresses[1]);
+        uint256 before3 =
+            stakingRewardsV2.escrowedBalanceOf(vestingContractAddresses[2]);
 
         vm.prank(user3);
         stakingManager.multiCompoundTo(user1);
 
         uint256 user1After = stakingRewardsV2.escrowedBalanceOf(user1);
-        uint256 after1 = stakingRewardsV2.escrowedBalanceOf(
-            vestingContractAddresses[0]
-        );
-        uint256 after2 = stakingRewardsV2.escrowedBalanceOf(
-            vestingContractAddresses[1]
-        );
-        uint256 after3 = stakingRewardsV2.escrowedBalanceOf(
-            vestingContractAddresses[2]
-        );
+        uint256 after1 =
+            stakingRewardsV2.escrowedBalanceOf(vestingContractAddresses[0]);
+        uint256 after2 =
+            stakingRewardsV2.escrowedBalanceOf(vestingContractAddresses[1]);
+        uint256 after3 =
+            stakingRewardsV2.escrowedBalanceOf(vestingContractAddresses[2]);
 
         assertEq(after1, before1);
         assertEq(after2, before2);
@@ -361,29 +335,23 @@ contract StakingManagerTest is UnitTestUtils {
         stakingManager.setStakers(vestingContractAddresses);
 
         uint256 user1Before = stakingRewardsV2.escrowedBalanceOf(user1);
-        uint256 before1 = stakingRewardsV2.escrowedBalanceOf(
-            vestingContractAddresses[0]
-        );
-        uint256 before2 = stakingRewardsV2.escrowedBalanceOf(
-            vestingContractAddresses[1]
-        );
-        uint256 before3 = stakingRewardsV2.escrowedBalanceOf(
-            vestingContractAddresses[2]
-        );
+        uint256 before1 =
+            stakingRewardsV2.escrowedBalanceOf(vestingContractAddresses[0]);
+        uint256 before2 =
+            stakingRewardsV2.escrowedBalanceOf(vestingContractAddresses[1]);
+        uint256 before3 =
+            stakingRewardsV2.escrowedBalanceOf(vestingContractAddresses[2]);
 
         vm.prank(user1);
         stakingManager.multiCompoundTo(user1);
 
         uint256 user1After = stakingRewardsV2.escrowedBalanceOf(user1);
-        uint256 after1 = stakingRewardsV2.escrowedBalanceOf(
-            vestingContractAddresses[0]
-        );
-        uint256 after2 = stakingRewardsV2.escrowedBalanceOf(
-            vestingContractAddresses[1]
-        );
-        uint256 after3 = stakingRewardsV2.escrowedBalanceOf(
-            vestingContractAddresses[2]
-        );
+        uint256 after1 =
+            stakingRewardsV2.escrowedBalanceOf(vestingContractAddresses[0]);
+        uint256 after2 =
+            stakingRewardsV2.escrowedBalanceOf(vestingContractAddresses[1]);
+        uint256 after3 =
+            stakingRewardsV2.escrowedBalanceOf(vestingContractAddresses[2]);
 
         assertEq(after1, before1);
         assertEq(after2, before2);
@@ -412,29 +380,23 @@ contract StakingManagerTest is UnitTestUtils {
         stakingManager.setStakers(vestingContractAddresses);
 
         uint256 user1Before = stakingRewardsV2.escrowedBalanceOf(user1);
-        uint256 before1 = stakingRewardsV2.escrowedBalanceOf(
-            vestingContractAddresses[0]
-        );
-        uint256 before2 = stakingRewardsV2.escrowedBalanceOf(
-            vestingContractAddresses[1]
-        );
-        uint256 before3 = stakingRewardsV2.escrowedBalanceOf(
-            vestingContractAddresses[2]
-        );
+        uint256 before1 =
+            stakingRewardsV2.escrowedBalanceOf(vestingContractAddresses[0]);
+        uint256 before2 =
+            stakingRewardsV2.escrowedBalanceOf(vestingContractAddresses[1]);
+        uint256 before3 =
+            stakingRewardsV2.escrowedBalanceOf(vestingContractAddresses[2]);
 
         vm.prank(user1);
         stakingManager.multiCompoundTo(user1);
 
         uint256 user1After = stakingRewardsV2.escrowedBalanceOf(user1);
-        uint256 after1 = stakingRewardsV2.escrowedBalanceOf(
-            vestingContractAddresses[0]
-        );
-        uint256 after2 = stakingRewardsV2.escrowedBalanceOf(
-            vestingContractAddresses[1]
-        );
-        uint256 after3 = stakingRewardsV2.escrowedBalanceOf(
-            vestingContractAddresses[2]
-        );
+        uint256 after1 =
+            stakingRewardsV2.escrowedBalanceOf(vestingContractAddresses[0]);
+        uint256 after2 =
+            stakingRewardsV2.escrowedBalanceOf(vestingContractAddresses[1]);
+        uint256 after3 =
+            stakingRewardsV2.escrowedBalanceOf(vestingContractAddresses[2]);
 
         assertEq(after1, before1);
         assertEq(after2, before2);

@@ -3,8 +3,10 @@ pragma solidity ^0.8.19;
 
 import {ERC20} from "../lib/solmate/src/tokens/ERC20.sol";
 import {RewardEscrowV2} from "../lib/token/contracts/RewardEscrowV2.sol";
-import {IStakingRewardsV2} from "../lib/token/contracts/interfaces/IStakingRewardsV2.sol";
-import {Initializable} from "../lib/openzeppelin-contracts/contracts/proxy/utils/Initializable.sol";
+import {IStakingRewardsV2} from
+    "../lib/token/contracts/interfaces/IStakingRewardsV2.sol";
+import {Initializable} from
+    "../lib/openzeppelin-contracts/contracts/proxy/utils/Initializable.sol";
 import {Owned} from "./util/Owned.sol";
 import {IDelegateRegistry} from "./interfaces/IDelegateRegistry.sol";
 
@@ -19,13 +21,14 @@ contract VestingBase3 is Owned, Initializable {
                           CONSTANTS/IMMUTABLES
     //////////////////////////////////////////////////////////////*/
 
-    uint256 constant public LOCK_PERIOD = 1 weeks;
+    uint256 public constant LOCK_PERIOD = 1 weeks;
 
     /// @notice SnapshotDelegation contract
-    IDelegateRegistry private constant SNAPSHOT_DELEGATION = IDelegateRegistry(0x469788fE6E9E9681C6ebF3bF78e7Fd26Fc015446);
+    IDelegateRegistry private constant SNAPSHOT_DELEGATION =
+        IDelegateRegistry(0x469788fE6E9E9681C6ebF3bF78e7Fd26Fc015446);
 
     /// @notice delegate id for snapshot delegation
-    bytes32 public constant DELEGATE_ID = "kwenta.eth";    
+    bytes32 public constant DELEGATE_ID = "kwenta.eth";
 
     // CONTRACTS //////////////////////////////////////////
 
@@ -120,7 +123,9 @@ contract VestingBase3 is Owned, Initializable {
             // only allow the owner access after clawback
             if (msg.sender != owner) revert("UNAUTHORIZED");
             // only allow beneficiary before clawback
-        } else if (msg.sender != beneficiary) revert NotBeneficiary();
+        } else if (msg.sender != beneficiary) {
+            revert NotBeneficiary();
+        }
         _;
     }
 
@@ -131,11 +136,9 @@ contract VestingBase3 is Owned, Initializable {
     /// @param _stakingRewards: Kwenta's StakingRewards contract
     /// @param _rewardEscrow: Kwenta's RewardEscrow contract
     /// @param _kwenta: $KWENTA token address on OE
-    constructor(
-        address _stakingRewards,
-        address _rewardEscrow,
-        address _kwenta
-    ) Owned(address(0)) {
+    constructor(address _stakingRewards, address _rewardEscrow, address _kwenta)
+        Owned(address(0))
+    {
         _disableInitializers();
         // external contract init
         STAKING_REWARDS = IStakingRewardsV2(_stakingRewards);
@@ -162,7 +165,9 @@ contract VestingBase3 is Owned, Initializable {
         uint256 _vestingAmount,
         uint256 _duration
     ) external payable initializer {
-        if (block.timestamp >= _startDate + _duration) revert PackageAlreadyMature();
+        if (block.timestamp >= _startDate + _duration) {
+            revert PackageAlreadyMature();
+        }
 
         // set package owner
         owner = _adminDAO;
@@ -243,8 +248,8 @@ contract VestingBase3 is Owned, Initializable {
     /// @return based on time, how many tokens would be eligible for vesting
     /// @dev tokens returned may have already been vested
     function getAmountReleased() public view returns (uint256) {
-        uint256 count = (vestingAmount * (block.timestamp - startDate)) /
-            duration;
+        uint256 count =
+            (vestingAmount * (block.timestamp - startDate)) / duration;
         return count > vestingAmount ? vestingAmount : count;
     }
 
@@ -281,10 +286,10 @@ contract VestingBase3 is Owned, Initializable {
     //////////////////////////////////////////////////////////////*/
 
     /// @notice approves operator on behalf of beneficiary
-    function approveOperator(
-        address _operator,
-        bool _approved
-    ) external onlyBeneficiaryThenOwnerAfterClawback {
+    function approveOperator(address _operator, bool _approved)
+        external
+        onlyBeneficiaryThenOwnerAfterClawback
+    {
         STAKING_REWARDS.approveOperator(_operator, _approved);
     }
 
@@ -306,10 +311,10 @@ contract VestingBase3 is Owned, Initializable {
     /// @notice approve an operator to transfer newly minted rewards
     /// @param _operator: address of operator
     /// @param _approved: bool indicating approval
-    function setApprovalForAll(
-        address _operator,
-        bool _approved
-    ) external onlyBeneficiary {
+    function setApprovalForAll(address _operator, bool _approved)
+        external
+        onlyBeneficiary
+    {
         REWARD_ESCROW.setApprovalForAll(_operator, _approved);
     }
 
@@ -330,10 +335,10 @@ contract VestingBase3 is Owned, Initializable {
     /// @notice vest escrowed $KWENTA at any point when available
     /// @param _entryIDs: escrow entry id('s)
     /// @param _address: address vested $KWENTA is sent to
-    function vestEscrowed(
-        uint256[] calldata _entryIDs,
-        address _address
-    ) external onlyBeneficiary {
+    function vestEscrowed(uint256[] calldata _entryIDs, address _address)
+        external
+        onlyBeneficiary
+    {
         // vest claimable $KWENTA which sends vested amount to this address
         /// @dev RewardEscrow emits Vested Event
         REWARD_ESCROW.vest(_entryIDs);
@@ -345,7 +350,9 @@ contract VestingBase3 is Owned, Initializable {
     /// @notice unstakes ALL available $KWENTA
     /// @param _address: address vested $KWENTA is sent to
     function vest(address _address) external onlyBeneficiary {
-        if (block.timestamp <= deploymentTime + LOCK_PERIOD) revert PackageLocked();
+        if (block.timestamp <= deploymentTime + LOCK_PERIOD) {
+            revert PackageLocked();
+        }
 
         // get count of eligible tokens that can be vested
         uint256 amountAvailable = getAmountAvailable();
@@ -391,9 +398,10 @@ contract VestingBase3 is Owned, Initializable {
 
     /// @notice update beneficiary address
     /// @param _newBeneficiary: address for new beneficiary
-    function transferBeneficiaryOwnershipTo(
-        address _newBeneficiary
-    ) external onlyBeneficiary {
+    function transferBeneficiaryOwnershipTo(address _newBeneficiary)
+        external
+        onlyBeneficiary
+    {
         beneficiary = _newBeneficiary;
     }
 
@@ -404,7 +412,9 @@ contract VestingBase3 is Owned, Initializable {
     /// @notice A package can be fully revoked and all funds reclaimed by the owner within the first 1 week
     /// @notice this is in case the admin dao accidentally creates a package with incorrect data such as a wrong start date
     function voidPackage() external onlyOwner {
-        if (block.timestamp > deploymentTime + LOCK_PERIOD) revert PackageUnlocked();
+        if (block.timestamp > deploymentTime + LOCK_PERIOD) {
+            revert PackageUnlocked();
+        }
         if (packageIsVoid()) revert CanOnlyClawBackOnce();
 
         /// @dev amount claimed will always be zero, as nothing can be vested with the package locked

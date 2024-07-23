@@ -10,7 +10,6 @@ import {VestingFactoryBeacon} from "../src/VestingFactoryBeacon.sol";
  * MAINNET DEPLOYMENT: Optimism
  *
  */
-
 contract MainnetDeploy is Script {
     // contract(s) being deployed
     VestingBase3 base;
@@ -18,8 +17,10 @@ contract MainnetDeploy is Script {
 
     // constructor arguments
     address constant KWENTA = 0x920Cf626a271321C151D027030D5d08aF699456b;
-    address constant STAKING_REWARDS_V2_PROXY = 0x61294940CE7cD1BDA10e349adC5B538B722CeB88;
-    address constant REWARD_ESCROW_V2_PROXY = 0xb2a20fCdc506a685122847b21E34536359E94C56;
+    address constant STAKING_REWARDS_V2_PROXY =
+        0x61294940CE7cD1BDA10e349adC5B538B722CeB88;
+    address constant REWARD_ESCROW_V2_PROXY =
+        0xb2a20fCdc506a685122847b21E34536359E94C56;
 
     /// @dev TREASURY address on Optimism
     address constant ADMIN_DAO = 0xF510a2Ff7e9DD7e18629137adA4eb56B9c13E885;
