@@ -10,7 +10,8 @@ import {UpgradeableBeacon} from "../lib/openzeppelin-contracts/contracts/proxy/b
 import {VestingBase3} from "./VestingBase3.sol";
 
 /// @title CC Vesting Contract Factory
-/// @author JaredBorders (jaredborders@pm.me), AndrewChiaramonte (andrewchiaramonte4104@gmail.com)
+/// @author JaredBorders (jaredborders@pm.me)
+/// @author AndrewChiaramonte (andrewchiaramonte4104@gmail.com)
 /// @notice Deploys Vesting Base proxies for given addresses
 /// and points to implementation contract (upgradeable)
 contract VestingFactoryBeacon is UpgradeableBeacon {

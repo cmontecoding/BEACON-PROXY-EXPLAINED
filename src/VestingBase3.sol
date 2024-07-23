@@ -9,7 +9,8 @@ import {Owned} from "./util/Owned.sol";
 import {IDelegateRegistry} from "./interfaces/IDelegateRegistry.sol";
 
 /// @title CC Vesting Contract
-/// @author JaredBorders (jaredborders@pm.me), AndrewChiaramonte (andrewchiaramonte4104@gmail.com)
+/// @author JaredBorders (jaredborders@pm.me)
+/// @author AndrewChiaramonte (andrewchiaramonte4104@gmail.com)
 /// @notice Defines vesting package implemenation for CC proxies
 /// @dev `owner` is the adminDAO's address
 /// @dev `beneficiary` is the cc's address

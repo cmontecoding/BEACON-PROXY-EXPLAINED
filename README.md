@@ -1,4 +1,4 @@
-# veKwenta
+# 💰 CC-Vesting Contracts
 
 [![Github Actions][gha-badge]][gha] 
 [![Foundry][foundry-badge]][foundry] 
@@ -80,6 +80,9 @@ VestingBase3 (for VestingBase3) v3.0.2
 
 VestingBase3 (for VestingBase3) v3.0.3
 > 0x7381bB080D05f8d313a566f20B029D0E8DCDe095
+
+VestingBase3 (for VestingBase3) v3.0.4
+> 0x7FEfaa4Cdbb56708Aa6b2D9e1165F8bBF67667Bc
 
 #### Optimism Goerli
 VestingFactory 
