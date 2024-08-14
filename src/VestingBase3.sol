@@ -35,6 +35,9 @@ contract VestingBase3 is Owned, Initializable {
     /// @notice $KWENTA token on OE
     ERC20 private immutable KWENTA;
 
+    /// @notice USDC token
+    ERC20 private immutable USDC; //todo sanity check this wont create collision. if so, move
+
     /// @notice Kwenta's StakingRewards contract
     IStakingRewardsV2 private immutable STAKING_REWARDS;
 
@@ -136,7 +139,7 @@ contract VestingBase3 is Owned, Initializable {
     /// @param _stakingRewards: Kwenta's StakingRewards contract
     /// @param _rewardEscrow: Kwenta's RewardEscrow contract
     /// @param _kwenta: $KWENTA token address on OE
-    constructor(address _stakingRewards, address _rewardEscrow, address _kwenta)
+    constructor(address _stakingRewards, address _rewardEscrow, address _kwenta, address _usdc)
         Owned(address(0))
     {
         _disableInitializers();
@@ -144,6 +147,7 @@ contract VestingBase3 is Owned, Initializable {
         STAKING_REWARDS = IStakingRewardsV2(_stakingRewards);
         REWARD_ESCROW = RewardEscrowV2(_rewardEscrow);
         KWENTA = ERC20(_kwenta);
+        USDC = ERC20(_usdc);
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -372,6 +376,9 @@ contract VestingBase3 is Owned, Initializable {
 
     function _harvestRewards() internal {
         STAKING_REWARDS.getReward();
+
+        // send USDC to beneficiary
+        USDC.transfer(beneficiary, KWENTA.balanceOf(address(this)));
     }
 
     function _stakeEscrowed() internal {
