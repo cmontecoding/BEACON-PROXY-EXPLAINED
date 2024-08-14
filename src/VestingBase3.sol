@@ -27,6 +27,10 @@ contract VestingBase3 is Owned, Initializable {
     IDelegateRegistry private constant SNAPSHOT_DELEGATION =
         IDelegateRegistry(0x469788fE6E9E9681C6ebF3bF78e7Fd26Fc015446);
 
+    /// @notice USDC contract address
+    address private constant USDC_ADDRESS =
+        0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85;
+
     /// @notice delegate id for snapshot delegation
     bytes32 public constant DELEGATE_ID = "kwenta.eth";
 
@@ -34,9 +38,6 @@ contract VestingBase3 is Owned, Initializable {
 
     /// @notice $KWENTA token on OE
     ERC20 private immutable KWENTA;
-
-    /// @notice USDC token
-    ERC20 private immutable USDC; //todo sanity check this wont create collision. if so, move
 
     /// @notice Kwenta's StakingRewards contract
     IStakingRewardsV2 private immutable STAKING_REWARDS;
@@ -139,7 +140,7 @@ contract VestingBase3 is Owned, Initializable {
     /// @param _stakingRewards: Kwenta's StakingRewards contract
     /// @param _rewardEscrow: Kwenta's RewardEscrow contract
     /// @param _kwenta: $KWENTA token address on OE
-    constructor(address _stakingRewards, address _rewardEscrow, address _kwenta, address _usdc)
+    constructor(address _stakingRewards, address _rewardEscrow, address _kwenta)
         Owned(address(0))
     {
         _disableInitializers();
@@ -147,7 +148,6 @@ contract VestingBase3 is Owned, Initializable {
         STAKING_REWARDS = IStakingRewardsV2(_stakingRewards);
         REWARD_ESCROW = RewardEscrowV2(_rewardEscrow);
         KWENTA = ERC20(_kwenta);
-        USDC = ERC20(_usdc);
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -377,8 +377,11 @@ contract VestingBase3 is Owned, Initializable {
     function _harvestRewards() internal {
         STAKING_REWARDS.getReward();
 
+        // wrap USDC address for ERC20
+        ERC20 usdc = ERC20(USDC_ADDRESS);
+
         // send USDC to beneficiary
-        USDC.transfer(beneficiary, KWENTA.balanceOf(address(this)));
+        usdc.transfer(beneficiary, usdc.balanceOf(address(this)));
     }
 
     function _stakeEscrowed() internal {
