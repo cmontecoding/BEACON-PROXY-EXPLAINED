@@ -2,6 +2,7 @@
 pragma solidity ^0.8.19;
 
 import {ERC20} from "../lib/solmate/src/tokens/ERC20.sol";
+import {IERC20} from "../lib/token/contracts/interfaces/IERC20.sol";
 import {RewardEscrowV2} from "../lib/token/contracts/RewardEscrowV2.sol";
 import {IStakingRewardsV2} from
     "../lib/token/contracts/interfaces/IStakingRewardsV2.sol";
@@ -378,10 +379,11 @@ contract VestingBase3 is Owned, Initializable {
         STAKING_REWARDS.getReward();
 
         // wrap USDC address for ERC20
-        ERC20 usdc = ERC20(USDC_ADDRESS);
+        IERC20 usdc = IERC20(USDC_ADDRESS);
 
         // send USDC to beneficiary
-        usdc.transfer(beneficiary, usdc.balanceOf(address(this)));
+        uint256 usdcBalance = usdc.balanceOf(address(this));
+        usdc.transfer(beneficiary, usdcBalance);
     }
 
     function _stakeEscrowed() internal {
