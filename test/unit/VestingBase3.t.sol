@@ -406,7 +406,7 @@ contract VestingBase3Test is UnitTestUtils {
     }
 
     function testSetApprovalForAll() public {
-        addNewRewardsToStakingRewardsV2(10 ether);
+        addNewRewardsToStakingRewardsV2(10 ether, 100);
         goForward(26 weeks);
 
         vm.prank(user1);
@@ -426,7 +426,7 @@ contract VestingBase3Test is UnitTestUtils {
     }
 
     function testSetApprovalForAllOff() public {
-        addNewRewardsToStakingRewardsV2(10 ether);
+        addNewRewardsToStakingRewardsV2(10 ether, 100);
         goForward(26 weeks);
 
         vm.prank(user1);
@@ -727,7 +727,7 @@ contract VestingBase3Test is UnitTestUtils {
     }
 
     function testCannotCompleteClawbackInCooldown() public {
-        addNewRewardsToStakingRewardsV2(10 ether);
+        addNewRewardsToStakingRewardsV2(10 ether, 100);
         goForward(26 weeks);
 
         vm.prank(user1);
@@ -750,7 +750,7 @@ contract VestingBase3Test is UnitTestUtils {
     }
 
     function testUnstakeEscrow() public {
-        addNewRewardsToStakingRewardsV2(10 ether);
+        addNewRewardsToStakingRewardsV2(10 ether, 100);
         goForward(26 weeks);
 
         vm.prank(user1);
@@ -767,7 +767,7 @@ contract VestingBase3Test is UnitTestUtils {
     }
 
     function testUnstakeEscrowOnlyBeneficiary() public {
-        addNewRewardsToStakingRewardsV2(10 ether);
+        addNewRewardsToStakingRewardsV2(10 ether, 100);
         goForward(26 weeks);
 
         vm.prank(user1);
@@ -884,7 +884,7 @@ contract VestingBase3Test is UnitTestUtils {
     //////////////////////////////////////////////////////////////*/
 
     function testCannotStakeEscrowAfterClawback() public {
-        addNewRewardsToStakingRewardsV2(10 ether);
+        addNewRewardsToStakingRewardsV2(10 ether, 100);
         goForward(26 weeks);
 
         // owner cannot stake before clawback
@@ -910,7 +910,7 @@ contract VestingBase3Test is UnitTestUtils {
     }
 
     function testCannotCompoundAfterClawback() public {
-        addNewRewardsToStakingRewardsV2(10 ether);
+        addNewRewardsToStakingRewardsV2(10 ether, 100);
         goForward(26 weeks);
 
         // owner cannot stake before clawback
@@ -933,7 +933,7 @@ contract VestingBase3Test is UnitTestUtils {
     }
 
     function testCannotApproveOperatorAfterClawback() public {
-        addNewRewardsToStakingRewardsV2(10 ether);
+        addNewRewardsToStakingRewardsV2(10 ether, 100);
         goForward(26 weeks);
 
         // owner cannot stake before clawback
