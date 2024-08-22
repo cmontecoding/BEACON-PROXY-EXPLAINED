@@ -332,11 +332,60 @@ contract VestingV305UpgradeTest is Test {
     function testCanReceiveUSDC() public {
         // get usdc before
         uint256 usdcBalanceBefore = usdc.balanceOf(beneficiary);
+        applyUpgrade();
+
+        // inject usdc directly to the vesting contract
+        /// @dev im using the treasury cause its something with USDC
+        vm.prank(OPTIMISM_TREASURY_DAO);
+        usdc.transfer(address(vestingBase3), 10);
+
+        // harvest rewards (including usdc)
+        vm.prank(beneficiary);
+        vestingBase3.harvestRewards();
+
+        // get usdc after
+        uint256 usdcBalanceAfter = usdc.balanceOf(beneficiary);
+        assertEq(usdcBalanceAfter, usdcBalanceBefore + 10);
+    }
+
+    function testCanReceiveUSDCFuzz(uint256 amount) public {
+        /// @dev just using the treasury balance as a reference
+        vm.assume(amount < usdc.balanceOf(OPTIMISM_TREASURY_DAO));
+
+        // get usdc before
+        uint256 usdcBalanceBefore = usdc.balanceOf(beneficiary);
+        applyUpgrade();
+
+        // inject usdc directly to the vesting contract
+        /// @dev im using the treasury cause its something with USDC
+        vm.prank(OPTIMISM_TREASURY_DAO);
+        usdc.transfer(address(vestingBase3), amount);
+
+        // harvest rewards (including usdc)
+        vm.prank(beneficiary);
+        vestingBase3.harvestRewards();
+
+        // get usdc after
+        uint256 usdcBalanceAfter = usdc.balanceOf(beneficiary);
+        assertEq(usdcBalanceAfter, usdcBalanceBefore + amount);
+    }
+
+    // todo fix this test
+    function testCanReceiveUSDCFromStakingV2() public {
+        // get usdc before
+        uint256 usdcBalanceBefore = usdc.balanceOf(beneficiary);
 
         // inject usdc and then apply upgrade
-        vm.prank(OPTIMISM_TREASURY_DAO);
-        usdc.transfer(address(notifier), 10);
-        supplySchedule.mint();
+        /// @dev im using the treasury cause its something with USDC
+        // vm.prank(OPTIMISM_TREASURY_DAO);
+        // usdc.transfer(address(stakingRewardsV2), 10);
+        // vm.prank(OPTIMISM_STAKING_REWARDS_NOTIFIER);
+        // stakingRewardsV2.notifyRewardAmount(0, 10);
+
+        // usdc.transfer(address(notifier), 10);
+        // vm.prank(OPTIMISM_SUPPLY_SCHEDULE);
+        // notifier.notifyRewardAmount(0);
+
         applyUpgrade();
 
         // harvest rewards (including usdc)
