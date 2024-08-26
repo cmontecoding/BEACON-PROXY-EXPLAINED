@@ -90,7 +90,8 @@ contract UnitTestUtils is DefaultStakingV2Setup {
         vestingBase3Implementation = new VestingBase3({
             _stakingRewards: address(stakingRewardsV2),
             _rewardEscrow: address(rewardEscrowV2),
-            _kwenta: address(kwenta)
+            _kwenta: address(kwenta),
+            _usdc: address(usdc)
         });
 
         // deploy factory

@@ -1124,7 +1124,8 @@ contract VestingTest is Test {
         vestingBase3Implementation = new VestingBase3({
             _stakingRewards: address(OPTIMISM_STAKING_REWARDS_V2),
             _rewardEscrow: address(OPTIMISM_REWARD_ESCROW_V2),
-            _kwenta: OPTIMISM_KWENTA
+            _kwenta: OPTIMISM_KWENTA,
+            _usdc: OPTIMISM_USDC_ADDRESS
         });
 
         // deploy factory

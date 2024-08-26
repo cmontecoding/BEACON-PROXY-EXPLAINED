@@ -21,6 +21,7 @@ contract MainnetDeploy is Script {
         0x61294940CE7cD1BDA10e349adC5B538B722CeB88;
     address constant REWARD_ESCROW_V2_PROXY =
         0xb2a20fCdc506a685122847b21E34536359E94C56;
+    address constant USDC = 0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85;
 
     /// @dev TREASURY address on Optimism
     address constant ADMIN_DAO = 0xF510a2Ff7e9DD7e18629137adA4eb56B9c13E885;
@@ -34,7 +35,8 @@ contract MainnetDeploy is Script {
         base = new VestingBase3({
             _stakingRewards: STAKING_REWARDS_V2_PROXY,
             _rewardEscrow: REWARD_ESCROW_V2_PROXY,
-            _kwenta: KWENTA
+            _kwenta: KWENTA,
+            _usdc: USDC
         });
 
         factory = new VestingFactoryBeacon({

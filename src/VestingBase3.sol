@@ -28,10 +28,6 @@ contract VestingBase3 is Owned, Initializable {
     IDelegateRegistry private constant SNAPSHOT_DELEGATION =
         IDelegateRegistry(0x469788fE6E9E9681C6ebF3bF78e7Fd26Fc015446);
 
-    /// @notice USDC contract address
-    address private constant USDC_ADDRESS =
-        0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85;
-
     /// @notice delegate id for snapshot delegation
     bytes32 public constant DELEGATE_ID = "kwenta.eth";
 
@@ -45,6 +41,9 @@ contract VestingBase3 is Owned, Initializable {
 
     /// @notice Kwenta's RewardEscrow contract
     RewardEscrowV2 private immutable REWARD_ESCROW;
+
+    /// @notice USDC token
+    IERC20 private immutable USDC;
 
     /*//////////////////////////////////////////////////////////////
                             PACKAGE DETAILS
@@ -141,7 +140,7 @@ contract VestingBase3 is Owned, Initializable {
     /// @param _stakingRewards: Kwenta's StakingRewards contract
     /// @param _rewardEscrow: Kwenta's RewardEscrow contract
     /// @param _kwenta: $KWENTA token address on OE
-    constructor(address _stakingRewards, address _rewardEscrow, address _kwenta)
+    constructor(address _stakingRewards, address _rewardEscrow, address _kwenta, address _usdc)
         Owned(address(0))
     {
         _disableInitializers();
@@ -149,6 +148,7 @@ contract VestingBase3 is Owned, Initializable {
         STAKING_REWARDS = IStakingRewardsV2(_stakingRewards);
         REWARD_ESCROW = RewardEscrowV2(_rewardEscrow);
         KWENTA = ERC20(_kwenta);
+        USDC = IERC20(_usdc);
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -389,23 +389,12 @@ contract VestingBase3 is Owned, Initializable {
 
     function _compoundRewards(address account) internal {
         STAKING_REWARDS.compound();
-        _transferUSDC(account);
+        USDC.transfer(account, USDC.balanceOf(address(this)));
     }
 
     function _harvestRewards(address account) internal {
         STAKING_REWARDS.getReward();
-        _transferUSDC(account);
-    }
-
-    function _transferUSDC(address account) internal {
-        // wrap USDC address for ERC20
-        IERC20 usdc = IERC20(USDC_ADDRESS);
-
-        // send USDC to account
-        uint256 usdcBalance = usdc.balanceOf(address(this));
-        if (usdcBalance > 0) {
-            usdc.transfer(account, usdcBalance);
-        }
+        USDC.transfer(account, USDC.balanceOf(address(this)));
     }
 
     function _stakeEscrowed() internal {

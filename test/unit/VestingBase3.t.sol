@@ -901,6 +901,28 @@ contract VestingBase3Test is UnitTestUtils {
     function testCanGetDelegateId() public {
         assertEq(vestingBase3.DELEGATE_ID(), "kwenta.eth");
     }
+    
+    // usdc integration for harvest rewards and compound rewards
+
+    function testHarvestRewardsCanReceiveUSDC() public {
+        addNewRewardsToStakingRewardsV2(10 ether, 0);
+        goForward(26 weeks);
+
+        vm.prank(user1);
+        vestingBase3.setApprovalForAll(user2, true);
+
+        uint256 entryId = rewardEscrowV2.nextEntryId();
+
+        vm.prank(user1);
+        vestingBase3.harvestRewards();
+
+        assertEq(rewardEscrowV2.balanceOf(user2), 0);
+
+        vm.prank(user2);
+        rewardEscrowV2.transferFrom(address(vestingBase3), user2, entryId);
+
+        assertEq(rewardEscrowV2.balanceOf(user2), 1);
+    }
 
     /*//////////////////////////////////////////////////////////////
                         AFTER CLAWBACK MODIFIER
