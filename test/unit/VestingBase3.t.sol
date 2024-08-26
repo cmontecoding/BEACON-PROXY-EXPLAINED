@@ -905,23 +905,71 @@ contract VestingBase3Test is UnitTestUtils {
     // usdc integration for harvest rewards and compound rewards
 
     function testHarvestRewardsCanReceiveUSDC() public {
-        addNewRewardsToStakingRewardsV2(10 ether, 0);
+        addNewRewardsToStakingRewardsV2(10 ether, 10);
         goForward(26 weeks);
 
-        vm.prank(user1);
-        vestingBase3.setApprovalForAll(user2, true);
-
         uint256 entryId = rewardEscrowV2.nextEntryId();
+
+        assertEq(rewardEscrowV2.balanceOf(address(vestingBase3)), 0);
+        uint256 usdcBalanceBefore = usdc.balanceOf(user1);
 
         vm.prank(user1);
         vestingBase3.harvestRewards();
 
-        assertEq(rewardEscrowV2.balanceOf(user2), 0);
+        assertEq(rewardEscrowV2.balanceOf(address(vestingBase3)), 1);
+        uint256 usdcBalanceAfter = usdc.balanceOf(user1);
+        assertGt(usdcBalanceAfter, usdcBalanceBefore);
+    }
 
-        vm.prank(user2);
-        rewardEscrowV2.transferFrom(address(vestingBase3), user2, entryId);
+    function testHarvestRewardsToCanReceiveUSDC() public {
+        addNewRewardsToStakingRewardsV2(10 ether, 10);
+        goForward(26 weeks);
 
-        assertEq(rewardEscrowV2.balanceOf(user2), 1);
+        uint256 entryId = rewardEscrowV2.nextEntryId();
+
+        assertEq(rewardEscrowV2.balanceOf(address(vestingBase3)), 0);
+        uint256 usdcBalanceBefore = usdc.balanceOf(user2);
+
+        vm.prank(user1);
+        vestingBase3.harvestRewardsTo(user2);
+
+        assertEq(rewardEscrowV2.balanceOf(address(vestingBase3)), 1);
+        uint256 usdcBalanceAfter = usdc.balanceOf(user2);
+        assertGt(usdcBalanceAfter, usdcBalanceBefore);
+    }
+
+    function testCompoundRewardsCanReceiveUSDC() public {
+        addNewRewardsToStakingRewardsV2(10 ether, 10);
+        goForward(26 weeks);
+
+        uint256 entryId = rewardEscrowV2.nextEntryId();
+
+        assertEq(rewardEscrowV2.balanceOf(address(vestingBase3)), 0);
+        uint256 usdcBalanceBefore = usdc.balanceOf(user1);
+
+        vm.prank(user1);
+        vestingBase3.compoundRewards();
+
+        assertEq(rewardEscrowV2.balanceOf(address(vestingBase3)), 1);
+        uint256 usdcBalanceAfter = usdc.balanceOf(user1);
+        assertGt(usdcBalanceAfter, usdcBalanceBefore);
+    }
+
+    function testCompoundRewardsToCanReceiveUSDC() public {
+        addNewRewardsToStakingRewardsV2(10 ether, 10);
+        goForward(26 weeks);
+
+        uint256 entryId = rewardEscrowV2.nextEntryId();
+
+        assertEq(rewardEscrowV2.balanceOf(address(vestingBase3)), 0);
+        uint256 usdcBalanceBefore = usdc.balanceOf(user2);
+
+        vm.prank(user1);
+        vestingBase3.compoundRewardsTo(user2);
+
+        assertEq(rewardEscrowV2.balanceOf(address(vestingBase3)), 1);
+        uint256 usdcBalanceAfter = usdc.balanceOf(user2);
+        assertGt(usdcBalanceAfter, usdcBalanceBefore);
     }
 
     /*//////////////////////////////////////////////////////////////
