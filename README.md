@@ -54,7 +54,7 @@ forge test --fork-url $(grep OPTIMISM_RPC_URL .env | cut -d '=' -f2) --gas-repor
 
 ## Run coverage
 ```
-forge coverage --fork-url $(grep OPTIMISM_GOERLI_RPC_URL .env | cut -d '=' -f2) 
+forge coverage --fork-url $(grep OPTIMISM_RPC_URL .env | cut -d '=' -f2) 
 ```
 
 ## Deployment Addresses
