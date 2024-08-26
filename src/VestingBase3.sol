@@ -298,9 +298,14 @@ contract VestingBase3 is Owned, Initializable {
         STAKING_REWARDS.approveOperator(_operator, _approved);
     }
 
-    /// @notice puts rewards in escrow on behalf of beneficiary
+    /// @notice receive USDC and puts rewards in escrow on behalf of beneficiary
     function harvestRewards() external onlyBeneficiary {
-        _harvestRewards();
+        _harvestRewards(msg.sender);
+    }
+
+    /// @notice receive USDC to specific address and puts rewards in escrow on behalf of beneficiary
+    function harvestRewardsTo(address account) external onlyBeneficiary {
+        _harvestRewards(account);
     }
 
     /// @notice transfers escrowed rewards NFT to address
@@ -323,9 +328,16 @@ contract VestingBase3 is Owned, Initializable {
         REWARD_ESCROW.setApprovalForAll(_operator, _approved);
     }
 
-    /// @notice harvest rewards and stake them on behalf of beneficiary
+    /// @notice harvest rewards and stake them on behalf of beneficiary,
+    /// also send the USDC to the beneficiary (msg.sender)
     function compoundRewards() external onlyBeneficiaryThenOwnerAfterClawback {
-        STAKING_REWARDS.compound();
+        _compoundRewards(msg.sender);
+    }
+
+    /// @notice harvest rewards and stake them on behalf of beneficiary, 
+    /// also send the USDC to a specific address
+    function compoundRewardsTo(address account) external onlyBeneficiaryThenOwnerAfterClawback {
+        _compoundRewards(account);
     }
 
     /// @notice stakes escrowed $KWENTA
@@ -375,15 +387,25 @@ contract VestingBase3 is Owned, Initializable {
         KWENTA.transfer(_address, KWENTA.balanceOf(address(this)));
     }
 
-    function _harvestRewards() internal {
-        STAKING_REWARDS.getReward();
+    function _compoundRewards(address account) internal {
+        STAKING_REWARDS.compound();
+        _transferUSDC(account);
+    }
 
+    function _harvestRewards(address account) internal {
+        STAKING_REWARDS.getReward();
+        _transferUSDC(account);
+    }
+
+    function _transferUSDC(address account) internal {
         // wrap USDC address for ERC20
         IERC20 usdc = IERC20(USDC_ADDRESS);
 
-        // send USDC to beneficiary
+        // send USDC to account
         uint256 usdcBalance = usdc.balanceOf(address(this));
-        usdc.transfer(beneficiary, usdcBalance);
+        if (usdcBalance > 0) {
+            usdc.transfer(account, usdcBalance);
+        }
     }
 
     function _stakeEscrowed() internal {
