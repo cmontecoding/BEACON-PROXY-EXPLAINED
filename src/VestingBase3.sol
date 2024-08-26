@@ -4,10 +4,8 @@ pragma solidity ^0.8.19;
 import {ERC20} from "../lib/solmate/src/tokens/ERC20.sol";
 import {IERC20} from "../lib/token/contracts/interfaces/IERC20.sol";
 import {RewardEscrowV2} from "../lib/token/contracts/RewardEscrowV2.sol";
-import {IStakingRewardsV2} from
-    "../lib/token/contracts/interfaces/IStakingRewardsV2.sol";
-import {Initializable} from
-    "../lib/openzeppelin-contracts/contracts/proxy/utils/Initializable.sol";
+import {IStakingRewardsV2} from "../lib/token/contracts/interfaces/IStakingRewardsV2.sol";
+import {Initializable} from "../lib/openzeppelin-contracts/contracts/proxy/utils/Initializable.sol";
 import {Owned} from "./util/Owned.sol";
 import {IDelegateRegistry} from "./interfaces/IDelegateRegistry.sol";
 
@@ -140,9 +138,12 @@ contract VestingBase3 is Owned, Initializable {
     /// @param _stakingRewards: Kwenta's StakingRewards contract
     /// @param _rewardEscrow: Kwenta's RewardEscrow contract
     /// @param _kwenta: $KWENTA token address on OE
-    constructor(address _stakingRewards, address _rewardEscrow, address _kwenta, address _usdc)
-        Owned(address(0))
-    {
+    constructor(
+        address _stakingRewards,
+        address _rewardEscrow,
+        address _kwenta,
+        address _usdc
+    ) Owned(address(0)) {
         _disableInitializers();
         // external contract init
         STAKING_REWARDS = IStakingRewardsV2(_stakingRewards);
@@ -253,8 +254,8 @@ contract VestingBase3 is Owned, Initializable {
     /// @return based on time, how many tokens would be eligible for vesting
     /// @dev tokens returned may have already been vested
     function getAmountReleased() public view returns (uint256) {
-        uint256 count =
-            (vestingAmount * (block.timestamp - startDate)) / duration;
+        uint256 count = (vestingAmount * (block.timestamp - startDate)) /
+            duration;
         return count > vestingAmount ? vestingAmount : count;
     }
 
@@ -291,10 +292,10 @@ contract VestingBase3 is Owned, Initializable {
     //////////////////////////////////////////////////////////////*/
 
     /// @notice approves operator on behalf of beneficiary
-    function approveOperator(address _operator, bool _approved)
-        external
-        onlyBeneficiaryThenOwnerAfterClawback
-    {
+    function approveOperator(
+        address _operator,
+        bool _approved
+    ) external onlyBeneficiaryThenOwnerAfterClawback {
         STAKING_REWARDS.approveOperator(_operator, _approved);
     }
 
@@ -321,10 +322,10 @@ contract VestingBase3 is Owned, Initializable {
     /// @notice approve an operator to transfer newly minted rewards
     /// @param _operator: address of operator
     /// @param _approved: bool indicating approval
-    function setApprovalForAll(address _operator, bool _approved)
-        external
-        onlyBeneficiary
-    {
+    function setApprovalForAll(
+        address _operator,
+        bool _approved
+    ) external onlyBeneficiary {
         REWARD_ESCROW.setApprovalForAll(_operator, _approved);
     }
 
@@ -334,9 +335,11 @@ contract VestingBase3 is Owned, Initializable {
         _compoundRewards(msg.sender);
     }
 
-    /// @notice harvest rewards and stake them on behalf of beneficiary, 
+    /// @notice harvest rewards and stake them on behalf of beneficiary,
     /// also send the USDC to a specific address
-    function compoundRewardsTo(address account) external onlyBeneficiaryThenOwnerAfterClawback {
+    function compoundRewardsTo(
+        address account
+    ) external onlyBeneficiaryThenOwnerAfterClawback {
         _compoundRewards(account);
     }
 
@@ -352,10 +355,10 @@ contract VestingBase3 is Owned, Initializable {
     /// @notice vest escrowed $KWENTA at any point when available
     /// @param _entryIDs: escrow entry id('s)
     /// @param _address: address vested $KWENTA is sent to
-    function vestEscrowed(uint256[] calldata _entryIDs, address _address)
-        external
-        onlyBeneficiary
-    {
+    function vestEscrowed(
+        uint256[] calldata _entryIDs,
+        address _address
+    ) external onlyBeneficiary {
         // vest claimable $KWENTA which sends vested amount to this address
         /// @dev RewardEscrow emits Vested Event
         REWARD_ESCROW.vest(_entryIDs);
@@ -421,10 +424,9 @@ contract VestingBase3 is Owned, Initializable {
 
     /// @notice update beneficiary address
     /// @param _newBeneficiary: address for new beneficiary
-    function transferBeneficiaryOwnershipTo(address _newBeneficiary)
-        external
-        onlyBeneficiary
-    {
+    function transferBeneficiaryOwnershipTo(
+        address _newBeneficiary
+    ) external onlyBeneficiary {
         beneficiary = _newBeneficiary;
     }
 
