@@ -370,23 +370,19 @@ contract VestingV305UpgradeTest is Test {
         assertEq(usdcBalanceAfter, usdcBalanceBefore + amount);
     }
 
-    // todo fix this test
     function testHarvestRewardsCanReceiveUSDCFromStakingV2() public {
         // get usdc before
         uint256 usdcBalanceBefore = usdc.balanceOf(beneficiary);
 
         // inject usdc and then apply upgrade
         /// @dev im using the treasury cause its something with USDC
-        // vm.prank(OPTIMISM_TREASURY_DAO);
-        // usdc.transfer(address(stakingRewardsV2), 10);
-        // vm.prank(OPTIMISM_STAKING_REWARDS_NOTIFIER);
-        // stakingRewardsV2.notifyRewardAmount(0, 10);
-
-        // usdc.transfer(address(notifier), 10);
-        // vm.prank(OPTIMISM_SUPPLY_SCHEDULE);
-        // notifier.notifyRewardAmount(0);
+        vm.prank(OPTIMISM_TREASURY_DAO);
+        usdc.transfer(address(stakingRewardsV2), 10_000);
+        vm.prank(OPTIMISM_STAKING_REWARDS_NOTIFIER);
+        stakingRewardsV2.notifyRewardAmount(0, 10_000);
 
         applyUpgrade();
+        vm.warp(block.timestamp + 1 days);
 
         // harvest rewards (including usdc)
         vm.prank(beneficiary);
@@ -394,7 +390,30 @@ contract VestingV305UpgradeTest is Test {
 
         // get usdc after
         uint256 usdcBalanceAfter = usdc.balanceOf(beneficiary);
-        assertEq(usdcBalanceAfter, usdcBalanceBefore + 10);
+        assertGt(usdcBalanceAfter, usdcBalanceBefore);
+    }
+
+    function testHarvestRewardsToCanReceiveUSDCFromStakingV2() public {
+        // get usdc before
+        uint256 usdcBalanceBefore = usdc.balanceOf(address(0x2));
+
+        // inject usdc and then apply upgrade
+        /// @dev im using the treasury cause its something with USDC
+        vm.prank(OPTIMISM_TREASURY_DAO);
+        usdc.transfer(address(stakingRewardsV2), 10_000);
+        vm.prank(OPTIMISM_STAKING_REWARDS_NOTIFIER);
+        stakingRewardsV2.notifyRewardAmount(0, 10_000);
+
+        applyUpgrade();
+        vm.warp(block.timestamp + 1 days);
+
+        // harvest rewards (including usdc)
+        vm.prank(beneficiary);
+        vestingBase3.harvestRewardsTo(address(0x2));
+
+        // get usdc after
+        uint256 usdcBalanceAfter = usdc.balanceOf(address(0x2));
+        assertGt(usdcBalanceAfter, usdcBalanceBefore);
     }
 
     function testHarvestRewardsToCanReceiveUSDC() public {
@@ -479,31 +498,50 @@ contract VestingV305UpgradeTest is Test {
         assertEq(usdcBalanceAfter, usdcBalanceBefore + amount);
     }
 
-    // todo fix this test
     function testCompoundRewardsCanReceiveUSDCFromStakingV2() public {
         // get usdc before
         uint256 usdcBalanceBefore = usdc.balanceOf(beneficiary);
 
         // inject usdc and then apply upgrade
         /// @dev im using the treasury cause its something with USDC
-        // vm.prank(OPTIMISM_TREASURY_DAO);
-        // usdc.transfer(address(stakingRewardsV2), 10);
-        // vm.prank(OPTIMISM_STAKING_REWARDS_NOTIFIER);
-        // stakingRewardsV2.notifyRewardAmount(0, 10);
-
-        // usdc.transfer(address(notifier), 10);
-        // vm.prank(OPTIMISM_SUPPLY_SCHEDULE);
-        // notifier.notifyRewardAmount(0);
+        vm.prank(OPTIMISM_TREASURY_DAO);
+        usdc.transfer(address(stakingRewardsV2), 10_000);
+        vm.prank(OPTIMISM_STAKING_REWARDS_NOTIFIER);
+        stakingRewardsV2.notifyRewardAmount(0, 10_000);
 
         applyUpgrade();
+        vm.warp(block.timestamp + 1 days);
 
         // harvest rewards (including usdc)
         vm.prank(beneficiary);
-        vestingBase3.harvestRewards();
+        vestingBase3.compoundRewards();
 
         // get usdc after
         uint256 usdcBalanceAfter = usdc.balanceOf(beneficiary);
-        assertEq(usdcBalanceAfter, usdcBalanceBefore + 10);
+        assertGt(usdcBalanceAfter, usdcBalanceBefore);
+    }
+
+    function testCompoundRewardsToCanReceiveUSDCFromStakingV2() public {
+        // get usdc before
+        uint256 usdcBalanceBefore = usdc.balanceOf(address(0x2));
+
+        // inject usdc and then apply upgrade
+        /// @dev im using the treasury cause its something with USDC
+        vm.prank(OPTIMISM_TREASURY_DAO);
+        usdc.transfer(address(stakingRewardsV2), 10_000);
+        vm.prank(OPTIMISM_STAKING_REWARDS_NOTIFIER);
+        stakingRewardsV2.notifyRewardAmount(0, 10_000);
+
+        applyUpgrade();
+        vm.warp(block.timestamp + 1 days);
+
+        // harvest rewards (including usdc)
+        vm.prank(beneficiary);
+        vestingBase3.compoundRewardsTo(address(0x2));
+
+        // get usdc after
+        uint256 usdcBalanceAfter = usdc.balanceOf(address(0x2));
+        assertGt(usdcBalanceAfter, usdcBalanceBefore);
     }
 
     function testCompoundRewardsToCanReceiveUSDC() public {
