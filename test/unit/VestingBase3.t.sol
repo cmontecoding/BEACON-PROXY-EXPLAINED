@@ -916,6 +916,18 @@ contract VestingBase3Test is UnitTestUtils {
 
     // usdc integration for harvest rewards and compound rewards
 
+    function testHarvestRewardsOnlyBeneficiary() public {
+        vm.expectRevert(VestingBase3.NotBeneficiary.selector);
+        vm.prank(user2);
+        vestingBase3.harvestRewards();
+    }
+
+    function testHarvestRewardsToOnlyBeneficiary() public {
+        vm.expectRevert(VestingBase3.NotBeneficiary.selector);
+        vm.prank(user2);
+        vestingBase3.harvestRewardsTo(user2);
+    }
+
     function testHarvestRewardsCanReceiveUSDC() public {
         addNewRewardsToStakingRewardsV2(10 ether, 10);
         goForward(26 weeks);
@@ -944,6 +956,18 @@ contract VestingBase3Test is UnitTestUtils {
         assertEq(rewardEscrowV2.balanceOf(address(vestingBase3)), 1);
         uint256 usdcBalanceAfter = usdc.balanceOf(user2);
         assertGt(usdcBalanceAfter, usdcBalanceBefore);
+    }
+
+    function testCompoundRewardsOnlyBeneficiary() public {
+        vm.expectRevert(VestingBase3.NotBeneficiary.selector);
+        vm.prank(user2);
+        vestingBase3.compoundRewards();
+    }
+
+    function testCompoundRewardsToOnlyBeneficiary() public {
+        vm.expectRevert(VestingBase3.NotBeneficiary.selector);
+        vm.prank(user2);
+        vestingBase3.compoundRewardsTo(user2);
     }
 
     function testCompoundRewardsCanReceiveUSDC() public {
@@ -1027,6 +1051,29 @@ contract VestingBase3Test is UnitTestUtils {
         // admin dao can
         vm.prank(adminDAO);
         vestingBase3.compoundRewards();
+    }
+
+    function testCannotCompoundToAfterClawback() public {
+        addNewRewardsToStakingRewardsV2(10 ether, 100);
+        goForward(26 weeks);
+
+        // owner cannot stake before clawback
+        vm.expectRevert(VestingBase3.NotBeneficiary.selector);
+        vm.prank(adminDAO);
+        vestingBase3.compoundRewardsTo(msg.sender);
+
+        // initiate clawback
+        vm.prank(adminDAO);
+        vestingBase3.initiateClawback();
+
+        // user can no longer stake
+        vm.expectRevert("UNAUTHORIZED");
+        vm.prank(user1);
+        vestingBase3.compoundRewardsTo(msg.sender);
+
+        // admin dao can
+        vm.prank(adminDAO);
+        vestingBase3.compoundRewardsTo(msg.sender);
     }
 
     function testCannotApproveOperatorAfterClawback() public {
