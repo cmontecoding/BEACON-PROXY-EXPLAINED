@@ -1005,7 +1005,7 @@ contract VestingBase3Test is UnitTestUtils {
     //////////////////////////////////////////////////////////////*/
 
     function testCannotStakeEscrowAfterClawback() public {
-        addNewRewardsToStakingRewardsV2(10 ether, 100);
+        addNewRewardsToStakingRewardsV2(10 ether, 0);
         goForward(26 weeks);
 
         // owner cannot stake before clawback
@@ -1031,7 +1031,7 @@ contract VestingBase3Test is UnitTestUtils {
     }
 
     function testCannotCompoundAfterClawback() public {
-        addNewRewardsToStakingRewardsV2(10 ether, 100);
+        addNewRewardsToStakingRewardsV2(10 ether, 0);
         goForward(26 weeks);
 
         // owner cannot stake before clawback
@@ -1054,7 +1054,7 @@ contract VestingBase3Test is UnitTestUtils {
     }
 
     function testCannotCompoundToAfterClawback() public {
-        addNewRewardsToStakingRewardsV2(10 ether, 100);
+        addNewRewardsToStakingRewardsV2(10 ether, 0);
         goForward(26 weeks);
 
         // owner cannot stake before clawback
@@ -1077,7 +1077,7 @@ contract VestingBase3Test is UnitTestUtils {
     }
 
     function testCannotApproveOperatorAfterClawback() public {
-        addNewRewardsToStakingRewardsV2(10 ether, 100);
+        addNewRewardsToStakingRewardsV2(10 ether, 0);
         goForward(26 weeks);
 
         // owner cannot stake before clawback
