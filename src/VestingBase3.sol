@@ -138,6 +138,7 @@ contract VestingBase3 is Owned, Initializable {
     /// @param _stakingRewards: Kwenta's StakingRewards contract
     /// @param _rewardEscrow: Kwenta's RewardEscrow contract
     /// @param _kwenta: $KWENTA token address on OE
+    /// @param _usdc: USDC token address on OE
     constructor(
         address _stakingRewards,
         address _rewardEscrow,
