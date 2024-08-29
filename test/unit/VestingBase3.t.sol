@@ -920,8 +920,6 @@ contract VestingBase3Test is UnitTestUtils {
         addNewRewardsToStakingRewardsV2(10 ether, 10);
         goForward(26 weeks);
 
-        uint256 entryId = rewardEscrowV2.nextEntryId();
-
         assertEq(rewardEscrowV2.balanceOf(address(vestingBase3)), 0);
         uint256 usdcBalanceBefore = usdc.balanceOf(user1);
 
@@ -936,8 +934,6 @@ contract VestingBase3Test is UnitTestUtils {
     function testHarvestRewardsToCanReceiveUSDC() public {
         addNewRewardsToStakingRewardsV2(10 ether, 10);
         goForward(26 weeks);
-
-        uint256 entryId = rewardEscrowV2.nextEntryId();
 
         assertEq(rewardEscrowV2.balanceOf(address(vestingBase3)), 0);
         uint256 usdcBalanceBefore = usdc.balanceOf(user2);
@@ -954,8 +950,6 @@ contract VestingBase3Test is UnitTestUtils {
         addNewRewardsToStakingRewardsV2(10 ether, 10);
         goForward(26 weeks);
 
-        uint256 entryId = rewardEscrowV2.nextEntryId();
-
         assertEq(rewardEscrowV2.balanceOf(address(vestingBase3)), 0);
         uint256 usdcBalanceBefore = usdc.balanceOf(user1);
 
@@ -970,8 +964,6 @@ contract VestingBase3Test is UnitTestUtils {
     function testCompoundRewardsToCanReceiveUSDC() public {
         addNewRewardsToStakingRewardsV2(10 ether, 10);
         goForward(26 weeks);
-
-        uint256 entryId = rewardEscrowV2.nextEntryId();
 
         assertEq(rewardEscrowV2.balanceOf(address(vestingBase3)), 0);
         uint256 usdcBalanceBefore = usdc.balanceOf(user2);
