@@ -416,7 +416,7 @@ contract VestingBase3Test is UnitTestUtils {
     }
 
     function testSetApprovalForAll() public {
-        addNewRewardsToStakingRewardsV2(10 ether, 100);
+        addNewRewardsToStakingRewardsV2(10 ether, 0);
         goForward(26 weeks);
 
         vm.prank(user1);
@@ -436,7 +436,7 @@ contract VestingBase3Test is UnitTestUtils {
     }
 
     function testSetApprovalForAllOff() public {
-        addNewRewardsToStakingRewardsV2(10 ether, 100);
+        addNewRewardsToStakingRewardsV2(10 ether, 0);
         goForward(26 weeks);
 
         vm.prank(user1);
@@ -737,7 +737,7 @@ contract VestingBase3Test is UnitTestUtils {
     }
 
     function testCannotCompleteClawbackInCooldown() public {
-        addNewRewardsToStakingRewardsV2(10 ether, 100);
+        addNewRewardsToStakingRewardsV2(10 ether, 0);
         goForward(26 weeks);
 
         vm.prank(user1);
@@ -760,7 +760,7 @@ contract VestingBase3Test is UnitTestUtils {
     }
 
     function testUnstakeEscrow() public {
-        addNewRewardsToStakingRewardsV2(10 ether, 100);
+        addNewRewardsToStakingRewardsV2(10 ether, 0);
         goForward(26 weeks);
 
         vm.prank(user1);
@@ -778,7 +778,7 @@ contract VestingBase3Test is UnitTestUtils {
     }
 
     function testUnstakeEscrowOnlyBeneficiary() public {
-        addNewRewardsToStakingRewardsV2(10 ether, 100);
+        addNewRewardsToStakingRewardsV2(10 ether, 0);
         goForward(26 weeks);
 
         vm.prank(user1);
