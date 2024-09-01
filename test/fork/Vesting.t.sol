@@ -1,14 +1,10 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.18;
 
-import {BeaconProxy} from
-    "../../lib/openzeppelin-contracts/contracts/proxy/beacon/BeaconProxy.sol";
-import {IRewardEscrowV2} from
-    "../../lib/token/contracts/interfaces/IRewardEscrowV2.sol";
-import {IStakingRewardsV2} from
-    "../../lib/token/contracts/interfaces/IStakingRewardsV2.sol";
-import {ISupplySchedule} from
-    "../../lib/token/contracts/interfaces/ISupplySchedule.sol";
+import {BeaconProxy} from "../../lib/openzeppelin-contracts/contracts/proxy/beacon/BeaconProxy.sol";
+import {IRewardEscrowV2} from "../../lib/token/contracts/interfaces/IRewardEscrowV2.sol";
+import {IStakingRewardsV2} from "../../lib/token/contracts/interfaces/IStakingRewardsV2.sol";
+import {ISupplySchedule} from "../../lib/token/contracts/interfaces/ISupplySchedule.sol";
 import {Kwenta} from "../../lib/token/contracts/Kwenta.sol";
 import {RewardEscrowV2} from "../../lib/token/contracts/RewardEscrowV2.sol";
 import {StakingRewardsV2} from "../../lib/token/contracts/StakingRewardsV2.sol";
@@ -32,7 +28,8 @@ contract VestingTest is Test {
 
     // events we test for
     event PackageCreated(
-        address indexed vestingBaseAddress, address indexed beneficiary
+        address indexed vestingBaseAddress,
+        address indexed beneficiary
     );
     event OperatorApproved(address owner, address operator, bool approved);
 
@@ -216,9 +213,9 @@ contract VestingTest is Test {
         vm.assume(durationLength > 0);
 
         // Ensure that all the lengths are not the same
-        bool allSameLength = beneficiaryLength == startDateLength
-            && startDateLength == vestingAmountLength
-            && vestingAmountLength == durationLength;
+        bool allSameLength = beneficiaryLength == startDateLength &&
+            startDateLength == vestingAmountLength &&
+            vestingAmountLength == durationLength;
         vm.assume(!allSameLength);
 
         // setup for this test
@@ -325,7 +322,11 @@ contract VestingTest is Test {
         address actualAddr;
         for (uint256 i = 0; i < 4; i++) {
             predictedAddr = predictAddressForProxy(
-                factory.nonce() - (1 + i), a[i], b[i], c[i], d[i]
+                factory.nonce() - (1 + i),
+                a[i],
+                b[i],
+                c[i],
+                d[i]
             );
             actualAddr = factory.getVestingProxyAddresses(a[i])[0];
             assertEq(predictedAddr, actualAddr);
@@ -356,8 +357,13 @@ contract VestingTest is Test {
         d[0] = ONE_YEAR;
 
         // predict address it will be deployed to internally
-        address predictedAddr =
-            predictAddressForProxy(factory.nonce(), a[0], b[0], c[0], d[0]);
+        address predictedAddr = predictAddressForProxy(
+            factory.nonce(),
+            a[0],
+            b[0],
+            c[0],
+            d[0]
+        );
         // deploy vestingBase with same params
         vm.prank(owner);
         factory.createVestingPackage({
@@ -505,10 +511,12 @@ contract VestingTest is Test {
         assertGt(unstakedEscrow, 0);
         assertEq(stakedEscrow, 0);
         assertEq(
-            stakedNonEscrow, TEST_AMOUNT - ((TEST_AMOUNT * 5 weeks) / 52 weeks)
+            stakedNonEscrow,
+            TEST_AMOUNT - ((TEST_AMOUNT * 5 weeks) / 52 weeks)
         );
         assertEq(
-            totalStaked, TEST_AMOUNT - ((TEST_AMOUNT * 5 weeks) / 52 weeks)
+            totalStaked,
+            TEST_AMOUNT - ((TEST_AMOUNT * 5 weeks) / 52 weeks)
         );
     }
 
@@ -538,10 +546,12 @@ contract VestingTest is Test {
         assertEq(unstakedEscrow, 0);
         assertGt(stakedEscrow, 0);
         assertEq(
-            stakedNonEscrow, TEST_AMOUNT - ((TEST_AMOUNT * 5 weeks) / 52 weeks)
+            stakedNonEscrow,
+            TEST_AMOUNT - ((TEST_AMOUNT * 5 weeks) / 52 weeks)
         );
         assertGt(
-            totalStaked, TEST_AMOUNT - ((TEST_AMOUNT * 5 weeks) / 52 weeks)
+            totalStaked,
+            TEST_AMOUNT - ((TEST_AMOUNT * 5 weeks) / 52 weeks)
         );
     }
 
@@ -569,7 +579,8 @@ contract VestingTest is Test {
             vm.prank(beneficiary);
             vestingBase3.vest(beneficiary);
             assertEq(
-                kwenta.balanceOf(beneficiary), vestingBase3.amountClaimed()
+                kwenta.balanceOf(beneficiary),
+                vestingBase3.amountClaimed()
             );
         }
     }
@@ -791,10 +802,12 @@ contract VestingTest is Test {
 
         // assert amounts vested are correct
         assertEq(
-            vestingBase3.amountClawedBack(), (TEST_AMOUNT * 4 weeks) / 8 weeks
+            vestingBase3.amountClawedBack(),
+            (TEST_AMOUNT * 4 weeks) / 8 weeks
         );
         assertEq(
-            kwenta.balanceOf(beneficiary), (TEST_AMOUNT * 4 weeks) / 8 weeks
+            kwenta.balanceOf(beneficiary),
+            (TEST_AMOUNT * 4 weeks) / 8 weeks
         );
     }
 
@@ -829,10 +842,12 @@ contract VestingTest is Test {
 
         // assert amounts vested are correct
         assertEq(
-            vestingBase3.amountClawedBack(), (TEST_AMOUNT * 1 weeks) / 5 weeks
+            vestingBase3.amountClawedBack(),
+            (TEST_AMOUNT * 1 weeks) / 5 weeks
         );
         assertEq(
-            kwenta.balanceOf(beneficiary), (TEST_AMOUNT * 4 weeks) / 5 weeks
+            kwenta.balanceOf(beneficiary),
+            (TEST_AMOUNT * 4 weeks) / 5 weeks
         );
     }
 
@@ -1040,7 +1055,8 @@ contract VestingTest is Test {
 
         // EOA should only have 6 weeks of token
         assertEq(
-            kwenta.balanceOf(beneficiary), (6 weeks * TEST_AMOUNT) / 52 weeks
+            kwenta.balanceOf(beneficiary),
+            (6 weeks * TEST_AMOUNT) / 52 weeks
         );
 
         // EOA should have more than remaining week(s) of token staked
@@ -1124,7 +1140,8 @@ contract VestingTest is Test {
         vestingBase3Implementation = new VestingBase3({
             _stakingRewards: address(OPTIMISM_STAKING_REWARDS_V2),
             _rewardEscrow: address(OPTIMISM_REWARD_ESCROW_V2),
-            _kwenta: OPTIMISM_KWENTA
+            _kwenta: OPTIMISM_KWENTA,
+            _usdc: OPTIMISM_USDC_ADDRESS
         });
 
         // deploy factory
@@ -1160,7 +1177,8 @@ contract VestingTest is Test {
         });
 
         // set vestingBase internally
-        vestingBase3 =
-            VestingBase3(factory.getVestingProxyAddresses(beneficiary)[0]);
+        vestingBase3 = VestingBase3(
+            factory.getVestingProxyAddresses(beneficiary)[0]
+        );
     }
 }

@@ -1,14 +1,10 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.18;
 
-import {BeaconProxy} from
-    "../../lib/openzeppelin-contracts/contracts/proxy/beacon/BeaconProxy.sol";
-import {IRewardEscrowV2} from
-    "../../lib/token/contracts/interfaces/IRewardEscrowV2.sol";
-import {IStakingRewardsV2} from
-    "../../lib/token/contracts/interfaces/IStakingRewardsV2.sol";
-import {ISupplySchedule} from
-    "../../lib/token/contracts/interfaces/ISupplySchedule.sol";
+import {BeaconProxy} from "../../lib/openzeppelin-contracts/contracts/proxy/beacon/BeaconProxy.sol";
+import {IRewardEscrowV2} from "../../lib/token/contracts/interfaces/IRewardEscrowV2.sol";
+import {IStakingRewardsV2} from "../../lib/token/contracts/interfaces/IStakingRewardsV2.sol";
+import {ISupplySchedule} from "../../lib/token/contracts/interfaces/ISupplySchedule.sol";
 import {Kwenta} from "../../lib/token/contracts/Kwenta.sol";
 import {Test} from "../../lib/forge-std/src/Test.sol";
 import {VestingBase3} from "../../src/VestingBase3.sol";
@@ -26,7 +22,8 @@ contract VestingUpgradeTest is Test {
 
     // events we test for
     event PackageCreated(
-        address indexed vestingBaseAddress, address indexed beneficiary
+        address indexed vestingBaseAddress,
+        address indexed beneficiary
     );
 
     /*//////////////////////////////////////////////////////////////
@@ -46,7 +43,8 @@ contract VestingUpgradeTest is Test {
         vestingBase3V2Implementation = new VestingBase3({
             _stakingRewards: address(OPTIMISM_STAKING_REWARDS_V2),
             _rewardEscrow: address(OPTIMISM_REWARD_ESCROW_V2),
-            _kwenta: OPTIMISM_KWENTA
+            _kwenta: OPTIMISM_KWENTA,
+            _usdc: OPTIMISM_USDC_ADDRESS
         });
     }
 
@@ -60,15 +58,17 @@ contract VestingUpgradeTest is Test {
         vm.prank(OPTIMISM_PDAO);
         factory.upgradeTo(address(vestingBase3V2Implementation));
         assertEq(
-            factory.implementation(), address(vestingBase3V2Implementation)
+            factory.implementation(),
+            address(vestingBase3V2Implementation)
         );
         assertTrue(
-            address(vestingBase3V2Implementation)
-                != address(vestingBase3Implementation)
+            address(vestingBase3V2Implementation) !=
+                address(vestingBase3Implementation)
         );
 
         assertEq(
-            factory.implementation(), address(vestingBase3V2Implementation)
+            factory.implementation(),
+            address(vestingBase3V2Implementation)
         );
     }
 
@@ -86,11 +86,12 @@ contract VestingUpgradeTest is Test {
         vm.prank(OPTIMISM_PDAO);
         factory.upgradeTo(address(vestingBase3V2Implementation));
         assertEq(
-            factory.implementation(), address(vestingBase3V2Implementation)
+            factory.implementation(),
+            address(vestingBase3V2Implementation)
         );
         assertTrue(
-            address(vestingBase3V2Implementation)
-                != address(vestingBase3Implementation)
+            address(vestingBase3V2Implementation) !=
+                address(vestingBase3Implementation)
         );
 
         // check state did not change
@@ -173,7 +174,8 @@ contract VestingUpgradeTest is Test {
         vestingBase3Implementation = new VestingBase3({
             _stakingRewards: address(OPTIMISM_STAKING_REWARDS_V2),
             _rewardEscrow: address(OPTIMISM_REWARD_ESCROW_V2),
-            _kwenta: OPTIMISM_KWENTA
+            _kwenta: OPTIMISM_KWENTA,
+            _usdc: OPTIMISM_USDC_ADDRESS
         });
 
         // deploy factory
@@ -188,7 +190,9 @@ contract VestingUpgradeTest is Test {
 
         // approve factory to spend kwenta
         increaseKwentaAllowanceFor(
-            OPTIMISM_PDAO, address(factory), vestingAmount
+            OPTIMISM_PDAO,
+            address(factory),
+            vestingAmount
         );
 
         // generate proxy data (beneficiary, startDate, vesting amount)
@@ -211,7 +215,8 @@ contract VestingUpgradeTest is Test {
         });
 
         // set proxy internally
-        vestingBase3 =
-            VestingBase3(factory.getVestingProxyAddresses(OPTIMISM_EOA)[0]);
+        vestingBase3 = VestingBase3(
+            factory.getVestingProxyAddresses(OPTIMISM_EOA)[0]
+        );
     }
 }

@@ -27,7 +27,8 @@ contract UpgradeVestingPackagesOptimism is Script {
             new VestingBase3({
                 _stakingRewards: OPTIMISM_STAKING_REWARDS_V2,
                 _rewardEscrow: OPTIMISM_REWARD_ESCROW_V2,
-                _kwenta: OPTIMISM_KWENTA
+                _kwenta: OPTIMISM_KWENTA,
+                _usdc: OPTIMISM_USDC_ADDRESS
             })
         );
     }

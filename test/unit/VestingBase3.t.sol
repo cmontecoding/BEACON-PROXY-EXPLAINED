@@ -1,15 +1,12 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.19;
 
-import {BeaconProxy} from
-    "../../lib/openzeppelin-contracts/contracts/proxy/beacon/BeaconProxy.sol";
-import {IStakingRewardsV2} from
-    "../../lib/token/contracts/interfaces/IStakingRewardsV2.sol";
+import {BeaconProxy} from "../../lib/openzeppelin-contracts/contracts/proxy/beacon/BeaconProxy.sol";
+import {IStakingRewardsV2} from "../../lib/token/contracts/interfaces/IStakingRewardsV2.sol";
 import {Test} from "../../lib/forge-std/src/Test.sol";
 import {VestingBase3} from "../../src/VestingBase3.sol";
 import {VestingFactoryBeacon} from "../../src/VestingFactoryBeacon.sol";
-import {Initializable} from
-    "../../lib/openzeppelin-contracts/contracts/proxy/utils/Initializable.sol";
+import {Initializable} from "../../lib/openzeppelin-contracts/contracts/proxy/utils/Initializable.sol";
 import {UnitTestUtils} from "test/utils/UnitTestUtils.sol";
 import {console} from "../../lib/forge-std/src/console.sol";
 
@@ -55,7 +52,11 @@ contract VestingBase3Test is UnitTestUtils {
         kwenta.transfer(address(vestingBase3Implementation), 1);
         vm.expectRevert("Initializable: contract is already initialized");
         vestingBase3Implementation.initialize(
-            user2, user2, block.timestamp, 1, 0
+            user2,
+            user2,
+            block.timestamp,
+            1,
+            0
         );
         vm.stopPrank();
 
@@ -100,8 +101,14 @@ contract VestingBase3Test is UnitTestUtils {
         ) = vestingBase3.getPackageStatus();
         assertEq(released, (TEST_AMOUNT * 5 weeks) / 52 weeks);
         assertEq(claimed, (TEST_AMOUNT * 2 weeks) / 52 weeks);
-        assertEq(available, TEST_AMOUNT - ((TEST_AMOUNT * 49 weeks) / 52 weeks));
-        assertEq(unreleased, TEST_AMOUNT - ((TEST_AMOUNT * 5 weeks) / 52 weeks));
+        assertEq(
+            available,
+            TEST_AMOUNT - ((TEST_AMOUNT * 49 weeks) / 52 weeks)
+        );
+        assertEq(
+            unreleased,
+            TEST_AMOUNT - ((TEST_AMOUNT * 5 weeks) / 52 weeks)
+        );
         assertEq(clawed, 0);
         assertEq(remainingTime, 52 weeks - 5 weeks);
     }
@@ -124,7 +131,10 @@ contract VestingBase3Test is UnitTestUtils {
         ) = vestingBase3.getPackageStatus();
         assertEq(released, (TEST_AMOUNT * 5 weeks) / 52 weeks);
         assertEq(claimed, (TEST_AMOUNT * 2 weeks) / 52 weeks);
-        assertEq(available, TEST_AMOUNT - ((TEST_AMOUNT * 49 weeks) / 52 weeks));
+        assertEq(
+            available,
+            TEST_AMOUNT - ((TEST_AMOUNT * 49 weeks) / 52 weeks)
+        );
         assertEq(unreleased, 0);
         assertEq(clawed, vestingBase3.amountClawedBack());
         assertEq(remainingTime, 0);
@@ -406,7 +416,7 @@ contract VestingBase3Test is UnitTestUtils {
     }
 
     function testSetApprovalForAll() public {
-        addNewRewardsToStakingRewardsV2(10 ether);
+        addNewRewardsToStakingRewardsV2(10 ether, 0);
         goForward(26 weeks);
 
         vm.prank(user1);
@@ -426,7 +436,7 @@ contract VestingBase3Test is UnitTestUtils {
     }
 
     function testSetApprovalForAllOff() public {
-        addNewRewardsToStakingRewardsV2(10 ether);
+        addNewRewardsToStakingRewardsV2(10 ether, 0);
         goForward(26 weeks);
 
         vm.prank(user1);
@@ -727,7 +737,7 @@ contract VestingBase3Test is UnitTestUtils {
     }
 
     function testCannotCompleteClawbackInCooldown() public {
-        addNewRewardsToStakingRewardsV2(10 ether);
+        addNewRewardsToStakingRewardsV2(10 ether, 0);
         goForward(26 weeks);
 
         vm.prank(user1);
@@ -750,15 +760,16 @@ contract VestingBase3Test is UnitTestUtils {
     }
 
     function testUnstakeEscrow() public {
-        addNewRewardsToStakingRewardsV2(10 ether);
+        addNewRewardsToStakingRewardsV2(10 ether, 0);
         goForward(26 weeks);
 
         vm.prank(user1);
         vestingBase3.compoundRewards();
         goForward(2 weeks);
 
-        uint256 stakedEscrow =
-            stakingRewardsV2.escrowedBalanceOf(address(vestingBase3));
+        uint256 stakedEscrow = stakingRewardsV2.escrowedBalanceOf(
+            address(vestingBase3)
+        );
         assertGt(stakedEscrow, 0);
         vm.prank(user1);
         vestingBase3.unstakeEscrow(stakedEscrow);
@@ -767,15 +778,16 @@ contract VestingBase3Test is UnitTestUtils {
     }
 
     function testUnstakeEscrowOnlyBeneficiary() public {
-        addNewRewardsToStakingRewardsV2(10 ether);
+        addNewRewardsToStakingRewardsV2(10 ether, 0);
         goForward(26 weeks);
 
         vm.prank(user1);
         vestingBase3.compoundRewards();
         goForward(2 weeks);
 
-        uint256 stakedEscrow =
-            stakingRewardsV2.escrowedBalanceOf(address(vestingBase3));
+        uint256 stakedEscrow = stakingRewardsV2.escrowedBalanceOf(
+            address(vestingBase3)
+        );
         vm.expectRevert(VestingBase3.NotBeneficiary.selector);
         vestingBase3.unstakeEscrow(stakedEscrow);
     }
@@ -879,12 +891,121 @@ contract VestingBase3Test is UnitTestUtils {
         });
     }
 
+    // delegate
+
+    /// @notice make sure only the beneficiary can set a delegate
+    function testSetDelegateOnlyBeneficiary() public {
+        /// @dev this fails because user1 is the beneficiary, not user2
+        vm.expectRevert(VestingBase3.NotBeneficiary.selector);
+        vm.prank(user2);
+        vestingBase3.setDelegate(user2);
+    }
+
+    /// @notice make sure only the beneficiary can clear a delegate
+    function testClearDelegateOnlyBeneficiary() public {
+        /// @dev this fails because user1 is the beneficiary, not user2
+        vm.expectRevert(VestingBase3.NotBeneficiary.selector);
+        vm.prank(user2);
+        vestingBase3.setDelegate(user2);
+    }
+
+    /// @notice make sure the DELEGATE_ID constant is retrievable and the correct value
+    function testCanGetDelegateId() public {
+        assertEq(vestingBase3.DELEGATE_ID(), "kwenta.eth");
+    }
+
+    // usdc integration for harvest rewards and compound rewards
+
+    function testHarvestRewardsOnlyBeneficiary() public {
+        vm.expectRevert(VestingBase3.NotBeneficiary.selector);
+        vm.prank(user2);
+        vestingBase3.harvestRewards();
+    }
+
+    function testHarvestRewardsToOnlyBeneficiary() public {
+        vm.expectRevert(VestingBase3.NotBeneficiary.selector);
+        vm.prank(user2);
+        vestingBase3.harvestRewardsTo(user2);
+    }
+
+    function testHarvestRewardsCanReceiveUSDC() public {
+        addNewRewardsToStakingRewardsV2(10 ether, 10);
+        goForward(26 weeks);
+
+        assertEq(rewardEscrowV2.balanceOf(address(vestingBase3)), 0);
+        uint256 usdcBalanceBefore = usdc.balanceOf(user1);
+
+        vm.prank(user1);
+        vestingBase3.harvestRewards();
+
+        assertEq(rewardEscrowV2.balanceOf(address(vestingBase3)), 1);
+        uint256 usdcBalanceAfter = usdc.balanceOf(user1);
+        assertGt(usdcBalanceAfter, usdcBalanceBefore);
+    }
+
+    function testHarvestRewardsToCanReceiveUSDC() public {
+        addNewRewardsToStakingRewardsV2(10 ether, 10);
+        goForward(26 weeks);
+
+        assertEq(rewardEscrowV2.balanceOf(address(vestingBase3)), 0);
+        uint256 usdcBalanceBefore = usdc.balanceOf(user2);
+
+        vm.prank(user1);
+        vestingBase3.harvestRewardsTo(user2);
+
+        assertEq(rewardEscrowV2.balanceOf(address(vestingBase3)), 1);
+        uint256 usdcBalanceAfter = usdc.balanceOf(user2);
+        assertGt(usdcBalanceAfter, usdcBalanceBefore);
+    }
+
+    function testCompoundRewardsOnlyBeneficiary() public {
+        vm.expectRevert(VestingBase3.NotBeneficiary.selector);
+        vm.prank(user2);
+        vestingBase3.compoundRewards();
+    }
+
+    function testCompoundRewardsToOnlyBeneficiary() public {
+        vm.expectRevert(VestingBase3.NotBeneficiary.selector);
+        vm.prank(user2);
+        vestingBase3.compoundRewardsTo(user2);
+    }
+
+    function testCompoundRewardsCanReceiveUSDC() public {
+        addNewRewardsToStakingRewardsV2(10 ether, 10);
+        goForward(26 weeks);
+
+        assertEq(rewardEscrowV2.balanceOf(address(vestingBase3)), 0);
+        uint256 usdcBalanceBefore = usdc.balanceOf(user1);
+
+        vm.prank(user1);
+        vestingBase3.compoundRewards();
+
+        assertEq(rewardEscrowV2.balanceOf(address(vestingBase3)), 1);
+        uint256 usdcBalanceAfter = usdc.balanceOf(user1);
+        assertGt(usdcBalanceAfter, usdcBalanceBefore);
+    }
+
+    function testCompoundRewardsToCanReceiveUSDC() public {
+        addNewRewardsToStakingRewardsV2(10 ether, 10);
+        goForward(26 weeks);
+
+        assertEq(rewardEscrowV2.balanceOf(address(vestingBase3)), 0);
+        uint256 usdcBalanceBefore = usdc.balanceOf(user2);
+
+        vm.prank(user1);
+        vestingBase3.compoundRewardsTo(user2);
+
+        assertEq(rewardEscrowV2.balanceOf(address(vestingBase3)), 1);
+        uint256 usdcBalanceAfter = usdc.balanceOf(user2);
+        assertGt(usdcBalanceAfter, usdcBalanceBefore);
+    }
+
     /*//////////////////////////////////////////////////////////////
                         AFTER CLAWBACK MODIFIER
     //////////////////////////////////////////////////////////////*/
 
     function testCannotStakeEscrowAfterClawback() public {
-        addNewRewardsToStakingRewardsV2(10 ether);
+        addNewRewardsToStakingRewardsV2(10 ether, 0);
         goForward(26 weeks);
 
         // owner cannot stake before clawback
@@ -910,7 +1031,7 @@ contract VestingBase3Test is UnitTestUtils {
     }
 
     function testCannotCompoundAfterClawback() public {
-        addNewRewardsToStakingRewardsV2(10 ether);
+        addNewRewardsToStakingRewardsV2(10 ether, 0);
         goForward(26 weeks);
 
         // owner cannot stake before clawback
@@ -930,10 +1051,33 @@ contract VestingBase3Test is UnitTestUtils {
         // admin dao can
         vm.prank(adminDAO);
         vestingBase3.compoundRewards();
+    }
+
+    function testCannotCompoundToAfterClawback() public {
+        addNewRewardsToStakingRewardsV2(10 ether, 0);
+        goForward(26 weeks);
+
+        // owner cannot stake before clawback
+        vm.expectRevert(VestingBase3.NotBeneficiary.selector);
+        vm.prank(adminDAO);
+        vestingBase3.compoundRewardsTo(msg.sender);
+
+        // initiate clawback
+        vm.prank(adminDAO);
+        vestingBase3.initiateClawback();
+
+        // user can no longer stake
+        vm.expectRevert("UNAUTHORIZED");
+        vm.prank(user1);
+        vestingBase3.compoundRewardsTo(msg.sender);
+
+        // admin dao can
+        vm.prank(adminDAO);
+        vestingBase3.compoundRewardsTo(msg.sender);
     }
 
     function testCannotApproveOperatorAfterClawback() public {
-        addNewRewardsToStakingRewardsV2(10 ether);
+        addNewRewardsToStakingRewardsV2(10 ether, 0);
         goForward(26 weeks);
 
         // owner cannot stake before clawback
@@ -953,28 +1097,5 @@ contract VestingBase3Test is UnitTestUtils {
         // admin dao can
         vm.prank(adminDAO);
         vestingBase3.approveOperator(user2, true);
-    }
-
-    // delegate
-
-    /// @notice make sure only the beneficiary can set a delegate
-    function testSetDelegateOnlyBeneficiary() public {
-        /// @dev this fails because user1 is the beneficiary, not user2
-        vm.expectRevert(VestingBase3.NotBeneficiary.selector);
-        vm.prank(user2);
-        vestingBase3.setDelegate(user2);
-    }
-
-    /// @notice make sure only the beneficiary can clear a delegate
-    function testClearDelegateOnlyBeneficiary() public {
-        /// @dev this fails because user1 is the beneficiary, not user2
-        vm.expectRevert(VestingBase3.NotBeneficiary.selector);
-        vm.prank(user2);
-        vestingBase3.setDelegate(user2);
-    }
-
-    /// @notice make sure the DELEGATE_ID constant is retrievable and the correct value
-    function testCanGetDelegateId() public {
-        assertEq(vestingBase3.DELEGATE_ID(), "kwenta.eth");
     }
 }
