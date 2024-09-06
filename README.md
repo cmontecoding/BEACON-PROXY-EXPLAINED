@@ -23,6 +23,11 @@ all new and current ```VestingProxy``` contracts.
 
 ```FactoryBeacon``` will only be accessible by the owner (AdminDAO) to ensure safety of ```VestingProxy``` contracts.
 
+## Upgrade process
+
+1 - Deploy the new VestingBase3 implementation.
+2 - Call the ```upgradeTo``` function on the VestingFactoryBeacon contract with the address of the new VestingBase implementation.
+
 
 CC Vesting Smart Contracts
 > abi's for each contract can be found in the `abi` folder
@@ -83,6 +88,9 @@ VestingBase3 (for VestingBase3) v3.0.3
 
 VestingBase3 (for VestingBase3) v3.0.4
 > 0x7FEfaa4Cdbb56708Aa6b2D9e1165F8bBF67667Bc
+
+VestingBase3 (for VestingBase3) v3.0.5
+> 0x5225dFdC934f9569d2612a082E1F66B16DD5d624
 
 #### Optimism Goerli
 VestingFactory 
