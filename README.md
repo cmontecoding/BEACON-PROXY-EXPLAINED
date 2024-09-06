@@ -25,9 +25,12 @@ all new and current ```VestingProxy``` contracts.
 
 ## Upgrade process
 
-1 - Deploy the new VestingBase3 implementation.
-2 - Call the ```upgradeTo``` function on the VestingFactoryBeacon contract with the address of the new VestingBase implementation.
+1 - Deploy the new VestingBase3 implementation using the ```script/upgrades/v3.0.1/Upgrade.s.sol``` script :
+- (1.1) load the variables in the .env file via `source .env`
+- (1.2) run `forge script script/upgrades/v3.0.1/Upgrade.s.sol:UpgradeVestingPackagesOptimism --rpc-url $OPTIMISM_RPC_URL --broadcast -vvvv`
 
+2 - Call the ```upgradeTo``` function on the VestingFactoryBeacon contract with the address of the new VestingBase implementation.
+> Note : Only the owner of the VestingFactoryBeacon (currently AdminDAO) can call the upgradeTo function
 
 CC Vesting Smart Contracts
 > abi's for each contract can be found in the `abi` folder
