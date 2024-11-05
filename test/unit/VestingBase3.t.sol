@@ -625,6 +625,132 @@ contract VestingBase3Test is UnitTestUtils {
         assertEq(result2, balance2);
     }
 
+    // vest all
+
+    /// @notice vest all after 2 weeks
+    function testVestAll2Weeks() public {
+        uint256 balanceBefore = kwenta.balanceOf(user1);
+        assertEq(0, balanceBefore);
+        goForward(2 weeks);
+        vm.prank(user1);
+        vestingBase3.vestAll(user1);
+        uint256 result = TEST_AMOUNT;
+        uint256 balance = kwenta.balanceOf(user1);
+        assertEq(result, balance);
+        uint256 balanceVestingContract = kwenta.balanceOf(address(vestingBase3));
+        assertEq(0, balanceVestingContract);
+    }
+
+    /// @notice cannot vest all multiple times
+    function testCannotVestAllZero() public {
+        testVestAll2Weeks();
+        vm.prank(user1);
+        vm.expectRevert(
+            abi.encodeWithSelector(VestingBase3.NoEligibleTokens.selector)
+        );
+        vestingBase3.vestAll(user1);
+    }
+
+    /// @notice vest all after package is over
+    /// @dev should be vestingAmount
+    function testVestAllWhenPackageOver() public {
+        uint256 balanceBefore = kwenta.balanceOf(user1);
+        assertEq(0, balanceBefore);
+        goForward(1 days + 52 weeks);
+        vm.prank(user1);
+        vestingBase3.vestAll(user1);
+        uint256 result = TEST_AMOUNT;
+        uint256 balance = kwenta.balanceOf(user1);
+        assertEq(result, balance);
+        uint256 balanceVestingContract = kwenta.balanceOf(address(vestingBase3));
+        assertEq(0, balanceVestingContract);
+    }
+
+    /// @notice fuzz vesting all
+    function testFuzzVestingAll(uint256 time) public {
+        vm.assume(time <= 52 weeks);
+        vm.assume(time >= 2 weeks);
+        uint256 balanceBefore = kwenta.balanceOf(user1);
+        assertEq(0, balanceBefore);
+        goForward(time);
+        vm.prank(user1);
+        vestingBase3.vestAll(user1);
+        uint256 result = TEST_AMOUNT;
+        uint256 balance = kwenta.balanceOf(user1);
+        assertEq(result, balance);
+        uint256 balanceVestingContract = kwenta.balanceOf(address(vestingBase3));
+        assertEq(0, balanceVestingContract);
+    }
+
+    /// @notice vest all after 1 day but the start date was 4 weeks ago
+    function testVestAllWithEarlyStartDate() public {
+        // go forward an arbitrary amount
+        goForward(4 weeks);
+
+        deployVestingProxy({
+            vestingAmount: TEST_AMOUNT,
+            duration: 52 weeks,
+            beneficiary: user1,
+            startDate: block.timestamp - 2 weeks
+        });
+
+        uint256 balanceBefore = kwenta.balanceOf(user1);
+        assertEq(0, balanceBefore);
+        goForward(2 weeks + 1 days);
+        vm.prank(user1);
+        vestingBase3.vestAll(user1);
+        uint256 result = TEST_AMOUNT;
+        uint256 balance = kwenta.balanceOf(user1);
+        assertEq(result, balance);
+        uint256 balanceVestingContract = kwenta.balanceOf(address(vestingBase3));
+        assertEq(0, balanceVestingContract);
+    }
+
+    /// @notice vest all immediately but the start date was in the past (fuzzed)
+    function testFuzzVestAllWithEarlyStartDate(uint32 _startedEarlyBy) public {
+        uint256 startedEarlyBy = _startedEarlyBy;
+
+        vm.assume(startedEarlyBy < 52 weeks);
+        vm.assume(startedEarlyBy > 0);
+
+        // go forward an arbitrary amount (enough to reverse)
+        goForward(startedEarlyBy + 1 weeks);
+
+        deployVestingProxy({
+            vestingAmount: TEST_AMOUNT,
+            duration: 52 weeks,
+            beneficiary: user1,
+            startDate: block.timestamp - startedEarlyBy
+        });
+
+        goForward(2 weeks);
+
+        uint256 balanceBefore = kwenta.balanceOf(user1);
+        assertEq(0, balanceBefore);
+        vm.prank(user1);
+        vestingBase3.vestAll(user1);
+        uint256 result = TEST_AMOUNT;
+        uint256 balance = kwenta.balanceOf(user1);
+        if (startedEarlyBy + 2 weeks > 52 weeks) {
+            assertEq(TEST_AMOUNT, balance);
+        } else {
+            assertEq(result, balance);
+        }
+        uint256 balanceVestingContract = kwenta.balanceOf(address(vestingBase3));
+        assertEq(0, balanceVestingContract);
+    }
+
+    /// @notice make sure cant call vest after
+    /// vest all has been called
+    function testVestAfterVestAll() public {
+        testVestAll2Weeks();
+        /// @dev this will underflow because amountClaimed
+        /// becomes greater than amountReleased
+        vm.expectRevert();
+        vm.prank(user1);
+        vestingBase3.vest(user1);
+    }
+
     // auth
 
     /// @notice test beneficiary transfer
