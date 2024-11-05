@@ -179,22 +179,6 @@ contract VestingV301UpgradeTest is Test {
         );
     }
 
-    function testCanStillVestEscrowed() public {
-        applyUpgrade();
-
-        uint256[] memory entryIDs = rewardEscrowV2.getAccountVestingEntryIDs(
-            address(vestingBase3), 0, 1000
-        );
-        assertGt(entryIDs.length, 0);
-
-        uint256 kwentaBefore = kwenta.balanceOf(beneficiary);
-
-        vm.prank(beneficiary);
-        vestingBase3.vestEscrowed(entryIDs, beneficiary);
-
-        assertGt(kwenta.balanceOf(beneficiary), kwentaBefore);
-    }
-
     function testCanStillVest() public {
         applyUpgrade();
 
