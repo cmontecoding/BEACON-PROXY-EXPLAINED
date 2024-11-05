@@ -391,6 +391,26 @@ contract VestingBase3 is Owned, Initializable {
         KWENTA.transfer(_address, KWENTA.balanceOf(address(this)));
     }
 
+    /// @notice unstakes ALL $KWENTA
+    /// @param _address: address vested $KWENTA is sent to
+    function vestAll(address _address) external onlyBeneficiary {
+        // get all staked tokens that can be vested
+        // this doesnt include staked escrow
+        uint256 amountAvailable = getStakedNonEscrowAmount();
+
+        // ensure tokens are available to vest
+        if (amountAvailable == 0) revert NoEligibleTokens();
+
+        // update internal accounting of beneficiary vested tokens
+        amountClaimed = amountClaimed + amountAvailable;
+
+        // vest token(s) (i.e. unstake it and send to this address)
+        STAKING_REWARDS.unstake(amountAvailable);
+
+        // send vested $KWENTA to _address
+        KWENTA.transfer(_address, KWENTA.balanceOf(address(this)));
+    }
+
     function _compoundRewards(address account) internal {
         STAKING_REWARDS.compound();
         USDC.transfer(account, USDC.balanceOf(address(this)));
