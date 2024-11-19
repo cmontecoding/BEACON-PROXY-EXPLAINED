@@ -642,6 +642,28 @@ contract VestingBase3Test is UnitTestUtils {
         vestingBase3.vest(user1);
     }
 
+    function testRescueBeneficiary() public {
+        assertEq(vestingBase3.beneficiary(), user1);
+        goForward(2 weeks);
+        vm.prank(adminDAO);
+        vestingBase3.rescueBeneficiary(user2);
+        assertEq(vestingBase3.beneficiary(), user2);
+
+        vm.prank(user1);
+        vm.expectRevert(
+            abi.encodeWithSelector(VestingBase3.NotBeneficiary.selector)
+        );
+        vestingBase3.vest(user1);
+        vm.prank(user2);
+        vestingBase3.vest(user2);
+    }
+
+    function testRescueBeneficiaryUnauthorized() public {
+        vm.expectRevert("UNAUTHORIZED");
+        vm.prank(user2);
+        vestingBase3.rescueBeneficiary(user2);
+    }
+
     // claw back
 
     /// @notice claw back twice - fail
