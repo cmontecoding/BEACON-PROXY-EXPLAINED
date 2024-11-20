@@ -693,6 +693,30 @@ contract VestingV306UpgradeTest is Test {
         testHarvestRewardsCanReceiveUSDC();
     }
 
+    function testRescueBeneficiary() public {
+        applyUpgrade();
+        assertEq(vestingBase3.beneficiary(), beneficiary);
+        assertEq(vestingBase3.owner(), OPTIMISM_ADMIN_DAO);
+        vm.prank(OPTIMISM_ADMIN_DAO);
+        vestingBase3.rescueBeneficiary(address(0x2));
+        assertEq(vestingBase3.beneficiary(), address(0x2));
+
+        vm.prank(beneficiary);
+        vm.expectRevert(
+            abi.encodeWithSelector(VestingBase3.NotBeneficiary.selector)
+        );
+        vestingBase3.vest(beneficiary);
+        vm.prank(address(0x2));
+        vestingBase3.vest(address(0x2));
+    }
+
+    function testRescueBeneficiaryUnauthorized() public {
+        applyUpgrade();
+        vm.expectRevert("UNAUTHORIZED");
+        vm.prank(address(0x2));
+        vestingBase3.rescueBeneficiary(address(0x2));
+    }
+
     /*//////////////////////////////////////////////////////////////
                                 HELPERS
     //////////////////////////////////////////////////////////////*/
