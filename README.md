@@ -1,3 +1,20 @@
+# Beacon Proxy Pattern Explained
+
+This repository contains the smart contracts discussed in the RareSkills article: [The Beacon Proxy Pattern Explained](https://rareskills.io/post/beacon-proxy).
+
+A Beacon Proxy is a smart contract upgrade pattern where multiple proxies use the same implementation contract, and all the proxies can be upgraded in a single transaction. This repository demonstrates how to implement this pattern, specifically using the "FactoryBeacon" optimization used by Kwenta, where the factory and beacon are combined into a single contract.
+
+## Context
+
+The code here serves as a real-world example of the Beacon Proxy pattern. It was originally built for Kwenta's vesting packages, which at one point secured over **$20M in TVL**. Each user gets their own vesting contract (a proxy), but all share the same logic (the implementation). This setup allows for:
+- **Mass Upgradability**: Upgrading the vesting logic for all users in one transaction.
+- **Siloed Storage**: Each user has their own contract storage, preventing data intermingling.
+- **Gas Efficiency**: The "FactoryBeacon" design simplifies deployment and reduces gas costs.
+
+Below is the original README for the `cc-vesting` project, which details the specific implementation and usage of these contracts.
+
+---
+
 # 💰 CC-Vesting Contracts
 
 [![Github Actions][gha-badge]][gha] 
@@ -18,7 +35,7 @@ CC Vesting contracts are upgradable. This is achieved using a beaconproxy patter
 contract is the implementation and ```VestingProxy``` is the proxy. The ```VestingProxy``` contract is the
 contract deployed by the ```FactoryBeacon``` and what CC's interact with. The ```VestingProxy``` delegates all calls
 to the current implemenation (```VestingBase```) defined by the ```FactoryBeacon```. The ```VestingBase``` can be upgraded
-by deploying a ```VestingBaseV2``` and telling the ```FactoryBeacon``` to point to the new implementation. That will upgrade
+by deploying a ```VestingBaseV3``` and telling the ```FactoryBeacon``` to point to the new implementation. That will upgrade
 all new and current ```VestingProxy``` contracts.   
 
 ```FactoryBeacon``` will only be accessible by the owner (AdminDAO) to ensure safety of ```VestingProxy``` contracts.
